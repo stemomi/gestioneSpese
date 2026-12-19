@@ -2,6 +2,7 @@
 import {
   MAX_FILE_SIZE, buildBackup, validateBackup, mergeExpenses, restoreSettings, buildSheets, fileNames,
 } from './backup.js';
+import { showPlanning } from './planning.js';
 import * as db from './db.js';
 
 const $ = (id) => document.getElementById(id);
@@ -165,6 +166,7 @@ async function refresh() {
     : 'Dati protetti dalla pulizia automatica: no. Fai spesso il backup.';
   showVersion();
   await showLearned();
+  await showPlanning();
 }
 
 async function showLearned() {

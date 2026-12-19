@@ -9,6 +9,9 @@
   --on-accent: #ffffff;
   --income: #1b6b43;
   --danger: #a62b22;
+  --budget-ok: #2e7d32;
+  --budget-warn: #d97706;
+  --budget-over: #c62828;
 
   /* Un colore per categoria: verificati per chi non distingue bene i colori. */
   --cat-spesa: #257de0;
@@ -32,6 +35,9 @@
     --on-accent: #08301d;
     --income: #7fd6a9;
     --danger: #ff9b90;
+    --budget-ok: #5cc46a;
+    --budget-warn: #ffa733;
+    --budget-over: #ff6b62;
     --cat-spesa: #338ced;
     --cat-ristoranti: #e76624;
     --cat-trasporti: #00a888;
@@ -123,7 +129,24 @@ ul { list-style: none; margin: 0; padding: 0; }
   text-align: left;
   font-variant-numeric: tabular-nums;
 }
-.categories button span:last-child { text-align: right; }
+.categories .total { text-align: right; }
+.categories button { padding-block: 8px; }
+.difference { grid-column: 2 / -1; color: var(--muted); }
+.budget { grid-column: 1 / -1; display: grid; gap: 2px; margin-top: 4px; }
+.budget small { color: var(--muted); }
+.bar { height: 8px; border-radius: 4px; background: var(--line); overflow: hidden; }
+.bar span { display: block; height: 100%; background: var(--budget-ok); }
+.budget.warn .bar span { background: var(--budget-warn); }
+.budget.over .bar span { background: var(--budget-over); }
+.totals .compare { font-size: 0.75rem; font-weight: 400; color: var(--muted); }
+.totals .compare:empty { display: none; }
+
+details { margin-top: 12px; border-top: 1px solid var(--line); }
+summary { min-height: 44px; padding-top: 10px; font-weight: 600; cursor: pointer; }
+.budgets { grid-template-columns: 1fr 1fr; }
+.recurring li { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.recurring span { flex: 1; display: grid; min-width: 0; overflow-wrap: anywhere; }
+.recurring small { color: var(--muted); }
 .categories button[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--accent); }
 .share { color: var(--muted); font-size: 0.85rem; }
 .swatch { width: 12px; height: 12px; border-radius: 3px; }
@@ -196,7 +219,7 @@ li:only-child .item { border-radius: 10px; }
   background: var(--text);
   color: var(--bg);
 }
-.toast span { overflow-wrap: anywhere; }
+.toast span { overflow-wrap: anywhere; white-space: pre-line; }
 .toast button { background: transparent; border-color: currentColor; }
 
 .sheet {

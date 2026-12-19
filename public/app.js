@@ -1,6 +1,11 @@
 // Interfaccia e stato. Il testo dell'utente entra nel DOM solo tramite textContent.
 import { CATEGORIES, parseEntry, parseCommand, parseAmount, learnCategory, isoDate } from './parser.js';
-import { monthSummary, groupByDay, shiftMonth, shiftDay, searchExpenses, suggest } from './stats.js';
+import {
+  monthSummary, groupByDay, shiftMonth, shiftDay, searchExpenses, suggest,
+  budgetAlert, budgetLevel, budgetPercent, compareMonths,
+} from './stats.js';
+import { generateRecurring } from './recurring.js';
+import { initPlanning } from './planning.js';
 import { drawDonut } from './chart.js';
 import { backupReminder } from './backup.js';
 import { initSettings, openSettings, backupNow } from './settings.js';
@@ -12,6 +17,7 @@ const categorySelect = $('preview-category');
 
 // useGrouping: senza, in italiano 1500 resta "1500,00 €" invece di "1.500,00 €".
 const money = new Intl.NumberFormat('it-IT', { style: 'currency', currency: 'EUR', useGrouping: 'always' });
+const monthName = new Intl.DateTimeFormat('it-IT', { month: 'long' });
 const monthFormat = new Intl.DateTimeFormat('it-IT', { month: 'long', year: 'numeric' });
 const shortDay = new Intl.DateTimeFormat('it-IT', { weekday: 'short', day: 'numeric', month: 'short' });
 const shortDayYear = new Intl.DateTimeFormat('it-IT', {
@@ -33,6 +39,7 @@ const state = {
 // Copie in memoria, aggiornate a ogni disegno: servono mentre si scrive.
 let history = [];
 let learned = {};
+let budgets = {};
 
 function dayLabel(iso) {
   const now = today();
@@ -56,16 +63,19 @@ let renderCount = 0;
 
 async function render() {
   const current = ++renderCount;
-  const [items, all, rules, lastBackupAt, hiddenUntil] = await Promise.all([
+  const [items, previousItems, all, rules, limits, lastBackupAt, hiddenUntil] = await Promise.all([
     db.listByMonth(state.month),
+    db.listByMonth(shiftMonth(state.month, -1)),
     db.allExpenses(),
     db.getSetting('learned'),
+    db.getSetting('budgets'),
     db.getSetting('lastBackupAt'),
     db.getSetting('reminderHiddenUntil'),
   ]);
   if (current !== renderCount) return; // nel frattempo è partito un disegno più recente
   history = all;
   learned = rules ?? {};
+  budgets = limits ?? {};
 
   $('month-title').textContent = monthFormat.format(fromIso(`${state.month}-01`));
 
@@ -86,7 +96,12 @@ async function render() {
   $('total-balance').textContent = money.format(summary.saldo);
   $('total-balance').className = summary.saldo < 0 ? 'negative' : '';
 
-  renderCategories(summary);
+  const previousSummary = monthSummary(previousItems);
+  const previousName = monthName.format(fromIso(`${shiftMonth(state.month, -1)}-01`));
+  const comparison = compareMonths(summary, previousSummary);
+  renderComparison(comparison.percentuale, previousName);
+  // Le frecce hanno senso solo se entrambi i mesi hanno delle spese.
+  renderCategories(summary, comparison.percentuale === null ? null : comparison.perCategoria, previousName);
 
   const visible = items.filter((e) =>
     (!state.category || e.category === state.category) && (!state.day || e.spent_on === state.day));
@@ -121,8 +136,40 @@ function toggleCategory(category) {
   render().catch(onFailure);
 }
 
-function renderCategories({ perCategoria, spese }) {
-  $('chart').hidden = perCategoria.length === 0;
+function renderComparison(percent, previousName) {
+  const preposition = previousName.startsWith('a') ? 'ad' : 'a';
+  let text = '';
+  if (percent === 0) text = `Come ${preposition} ${previousName}`;
+  else if (percent !== null) text = `${percent > 0 ? '+' : ''}${percent}% rispetto ${preposition} ${previousName}`;
+  $('total-compare').textContent = text;
+}
+
+function differenceLabel(difference, previousName) {
+  if (!difference) return `= invariata da ${previousName}`;
+  return `${difference > 0 ? '↑' : '↓'} ${money.format(Math.abs(difference))} ${
+    difference > 0 ? 'in più' : 'in meno'} di ${previousName}`;
+}
+
+// La barra ha anche la percentuale scritta: il colore non è l'unico segnale.
+function budgetBar(spent, limit) {
+  const box = element('span', `budget ${budgetLevel(spent, limit)}`);
+  const bar = element('span', 'bar');
+  const fill = element('span');
+  fill.style.width = `${Math.min(budgetPercent(spent, limit), 100)}%`;
+  bar.append(fill);
+  box.append(bar, element('small', '', `${budgetPercent(spent, limit)}% di ${money.format(limit)}`));
+  return box;
+}
+
+function renderCategories({ perCategoria, spese }, differences, previousName) {
+  // Le categorie con un budget compaiono anche se questo mese non hanno spese.
+  const unused = Object.keys(budgets)
+    .filter((category) => CATEGORIES.includes(category) && !perCategoria.some((r) => r.category === category))
+    .map((category) => ({ category, totale: 0, percentuale: 0 }));
+  const rows = [...perCategoria, ...unused];
+
+  $('chart').hidden = rows.length === 0;
+  $('donut').toggleAttribute('hidden', perCategoria.length === 0);
   drawDonut($('donut'), perCategoria, {
     selected: state.category,
     total: spese,
@@ -131,7 +178,7 @@ function renderCategories({ perCategoria, spese }) {
   });
 
   // La legenda dice tutto anche senza distinguere i colori.
-  $('categories').replaceChildren(...perCategoria.map(({ category, totale, percentuale }) => {
+  $('categories').replaceChildren(...rows.map(({ category, totale, percentuale }) => {
     const button = element('button');
     button.type = 'button';
     button.setAttribute('aria-pressed', String(state.category === category));
@@ -139,8 +186,12 @@ function renderCategories({ perCategoria, spese }) {
       element('span', `swatch cat-${category}`),
       element('span', '', category),
       element('span', 'share', `${percentuale.toLocaleString('it-IT')}%`),
-      element('span', '', money.format(totale)),
+      element('span', 'total', money.format(totale)),
     );
+    if (differences) {
+      button.append(element('small', 'difference', differenceLabel(differences[category] ?? 0, previousName)));
+    }
+    if (budgets[category]) button.append(budgetBar(totale, budgets[category]));
     button.addEventListener('click', () => toggleCategory(category));
     const li = element('li');
     li.append(button);
@@ -271,10 +322,11 @@ async function saveDetail() {
     spent_on: date,
     updated_at: new Date().toISOString(),
   };
+  const alert = budgetAlert(budgets, history, changed);
   await db.updateExpense(changed);
   if (changed.category !== detailEntry.category) await remember(changed.description, changed.category);
   $('detail').close();
-  toast(`Modificata: ${signedAmount(changed)} · ${changed.category}`);
+  toast([`Modificata: ${signedAmount(changed)} · ${changed.category}`, alert].filter(Boolean).join('\n'));
   await render();
 }
 
@@ -361,13 +413,14 @@ async function save(entry) {
   }
   const now = new Date().toISOString();
   const saved = { id: crypto.randomUUID(), ...entry, created_at: now, updated_at: now };
+  const alert = budgetAlert(budgets, history, saved);
   await db.addExpense(saved);
 
   // Si mostra il mese della nuova voce, senza filtri che la nasconderebbero.
   Object.assign(state, { month: saved.spent_on.slice(0, 7), category: null, day: null, query: null });
   const parts = [`Salvato: ${signedAmount(saved)}`, saved.category];
   if (saved.spent_on !== today()) parts.push(dayLabel(saved.spent_on).toLowerCase());
-  toast(parts.join(' · '), saved.id);
+  toast([parts.join(' · '), alert].filter(Boolean).join('\n'), saved.id);
 }
 
 async function execute(command) {
@@ -511,7 +564,18 @@ $('filter-clear').addEventListener('click', () => {
   render();
 });
 
-initSettings({ onChange: () => render().catch(onFailure) });
+// Crea le voci ricorrenti arrivate a scadenza e ridisegna.
+async function refresh() {
+  try {
+    const added = await db.runRecurring((rules) => generateRecurring(rules, today()));
+    if (added) toast(added === 1 ? 'Aggiunta 1 voce ricorrente.' : `Aggiunte ${added} voci ricorrenti.`);
+  } finally {
+    await render();
+  }
+}
+
+initSettings({ onChange: () => refresh().catch(onFailure) });
+initPlanning({ onChange: refresh });
 $('open-settings').addEventListener('click', () => openSettings().catch(onFailure));
 $('reminder-backup').addEventListener('click', () =>
   openSettings().then(backupNow).catch(onFailure));
@@ -544,7 +608,7 @@ $('detail-delete').addEventListener('click', async () => {
 
 // Se l'app resta aperta oltre mezzanotte, al ritorno "Oggi" e "Ieri" si aggiornano.
 document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'visible') render().catch(onFailure);
+  if (document.visibilityState === 'visible') refresh().catch(onFailure);
 });
 
 // --- Service worker: uso offline e aggiornamenti -----------------------------
@@ -590,4 +654,4 @@ registerServiceWorker().catch((error) => console.warn('Service worker non regist
 // Chiede a Chrome di non cancellare mai i dati.
 navigator.storage?.persist?.().catch(() => {});
 
-render().catch(onFailure);
+refresh().catch(onFailure);
