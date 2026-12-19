@@ -1,13 +1,13 @@
 # Stato del progetto
 
-**Fase attuale:** 3 – completata. La Fase 4 parte solo su richiesta.
+**Fase attuale:** 4 – in corso: mancano la pubblicazione e la prova sul telefono.
 
 | Fase | Stato | Completata il |
 |---|---|---|
 | 1 Fondamenta | ✅ fatta | 19/12/2026 |
 | 2 App base | ✅ fatta | 19/12/2026 |
 | 3 Backup | ✅ fatta | 19/12/2026 |
-| 4 PWA online | ⬜ da fare | |
+| 4 PWA online | 🟡 in corso | |
 | 5 Comfort | ⬜ da fare | |
 | 6 Budget e ricorrenti | ⬜ da fare | |
 
@@ -15,25 +15,25 @@ Legenda: ⬜ da fare · 🟡 in corso · ✅ fatta
 
 ## Compiti della fase in corso
 
-Fase 3 – Backup e ripristino:
+Fase 4 – PWA installabile e online:
 
-- [x] `public/backup.js`
-- [x] `tests/backup.test.mjs`
-- [x] SheetJS **0.20.3** (`xlsx.mini.min.js`, da cdn.sheetjs.com, licenza in `public/vendor/xlsx.LICENSE`)
-- [x] Export Excel
-- [x] Condivisione o download
-- [x] Schermata Impostazioni
-- [x] Promemoria del backup
-- [x] Comando `backup`
-- [x] `lastBackupAt` salvato dopo il backup
+- [x] Icone, con lo script `scripts/icone.mjs`
+- [x] `manifest.webmanifest`
+- [x] `sw.js`
+- [x] Registrazione e banner di aggiornamento
+- [x] Memoria persistente mostrata nelle Impostazioni
+- [x] `.github/workflows/deploy.yml`
+- [x] README: installazione e prova via USB
+- [x] Controllo dei percorsi
 
-Verifiche (19/12/2026), con Edge headless in formato telefono:
+Verifiche (19/12/2026):
 
-- [x] Backup, database cancellato, ripristino: dati identici
-- [x] Due ripristini con **Unisci**: nessun doppione
-- [x] Il file Excel si apre in Excel, con importi e date numerici
-- [x] 96 test su 96
-- [ ] Menu Condividi di Android: solo simulato, da provare sul telefono
+- [x] Installabile e manifest senza errori (controllo di Chromium in Edge headless; Lighthouse non ha più la sezione PWA)
+- [x] Offline, con il server spento: l’app si apre, salva una spesa ed esporta in Excel
+- [x] Aggiornamento: banner, "Aggiorna", nuova versione e dati conservati
+- [x] 100 test su 100
+- [ ] Push, GitHub Pages e Action verde
+- [ ] Telefono: installazione, schermo intero, modalità aereo, menu Condividi
 
 ## Decisioni
 
@@ -71,8 +71,14 @@ _(Scelte prese durante lo sviluppo non coperte dal piano, con data e motivo.)_
 - **Promemoria senza nessun backup:** compare quando la voce più vecchia è stata inserita da più di 7 giorni.
 - **Codice:** la schermata Impostazioni è in `public/settings.js`, per lasciare `backup.js` senza DOM. La versione dell’app nelle Impostazioni arriverà con il service worker (Fase 4).
 
+19/12/2026 – Fase 4:
+
+- **Versione:** un numero solo, in `sw.js`; le Impostazioni lo chiedono al service worker.
+- **`npm run versione`:** aggiorna elenco dei file, impronta e versione. Un test fallisce se ci si dimentica, così non si pubblica un aggiornamento che il telefono non vedrebbe.
+- **Primo avvio:** il service worker prende subito il controllo (`clients.claim`), senza banner né ricarica.
+
 ## Problemi aperti
 
 _(Bug noti, cose rimandate, domande per l'utente.)_
 
-- **`start_url` (per la Fase 4):** `PIANO.md` §9 dice `"/"`, ma `PIANO.md` §2 dice `"./"`. Va usato `"./"`.
+- **Indirizzo condiviso:** i dati sono legati a `stemomi.github.io`. Un altro sito pubblicato sotto lo stesso dominio potrebbe leggerli: lì vanno messe solo cose tue e fidate.
