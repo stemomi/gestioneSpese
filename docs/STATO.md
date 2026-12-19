@@ -1,11 +1,11 @@
 # Stato del progetto
 
-**Fase attuale:** 1 – completata. La Fase 2 parte solo su richiesta.
+**Fase attuale:** 2 – completata. La Fase 3 parte solo su richiesta.
 
 | Fase | Stato | Completata il |
 |---|---|---|
 | 1 Fondamenta | ✅ fatta | 19/12/2026 |
-| 2 App base | ⬜ da fare | |
+| 2 App base | ✅ fatta | 19/12/2026 |
 | 3 Backup | ⬜ da fare | |
 | 4 PWA online | ⬜ da fare | |
 | 5 Comfort | ⬜ da fare | |
@@ -15,20 +15,20 @@ Legenda: ⬜ da fare · 🟡 in corso · ✅ fatta
 
 ## Compiti della fase in corso
 
-Fase 1 – Fondamenta:
+Fase 2 – App base:
 
-- [x] Struttura del repo: `package.json`, `.gitignore`, `.editorconfig` (più `.gitattributes`)
-- [x] `docker-compose.yml` con i servizi `web` e `test`
-- [x] `nginx.conf`
-- [x] `public/index.html` e `app.js` provvisori
-- [x] `public/parser.js`
-- [x] `tests/parser.test.mjs`
-- [x] `README.md`
+- [x] `public/db.js`
+- [x] `public/stats.js`
+- [x] `tests/stats.test.mjs`
+- [x] UI in `index.html`, `styles.css`, `app.js`
+- [x] Sicurezza: testo dell’utente solo con `textContent`
+- [x] Accessibilità minima
 
-Verifiche (19/12/2026):
+Verifiche (19/12/2026), con Edge headless in formato telefono:
 
-- [x] `http://localhost:8080/gestioneSpese/` mostra la pagina provvisoria, senza errori in console (controllato con un browser headless)
-- [x] 75 test su 75 passano, sia con `npm test` (Node 24) sia con `docker compose run --rm test` (Node 22)
+- [x] 5 spese e 1 entrata, totali e categorie corretti, dati presenti dopo il ricaricamento
+- [x] `annulla`, pulsante del toast, eliminazione dal pannello, frecce dei mesi, filtro `ristoranti`
+- [x] 83 test su 83, nessun errore in console
 
 ## Decisioni
 
@@ -45,6 +45,16 @@ _(Scelte prese durante lo sviluppo non coperte dal piano, con data e motivo.)_
 - **Entrate:** una voce in categoria `Entrate` ha sempre `kind: "income"`, anche senza `+`.
 - **Comandi:** `tutto` è `{ command: 'filter', category: null }`; `oggi` / `ieri` sono `{ command: 'day', offset: 0 | -1 }`.
 - **Categorie:** si modificano solo nel codice (`CATEGORIES` e `KEYWORDS` in `parser.js`), non dall’app sul telefono.
+
+19/12/2026 – Fase 2:
+
+- **Categorie e barre:** contano solo le spese. Un’entrata in un’altra categoria (`+20 pizza`) entra in "Entrate" e compare filtrando quella categoria.
+- **Totali in alto:** sono sempre quelli del mese; il totale delle voci filtrate è nella riga del filtro.
+- **Dopo un salvataggio** l’app mostra il mese della nuova voce e toglie i filtri.
+- **Importi:** separatore delle migliaia sempre presente (`1.500,00 €`).
+- **Scelta categoria nell’anteprima:** menu nativo (`<select>`).
+- **Eliminazione:** conferma con un secondo tocco sul pulsante, nel pannello.
+- **Memoria persistente:** richiesta già all’avvio; lo stato si vedrà nelle Impostazioni (Fase 3).
 
 ## Problemi aperti
 
