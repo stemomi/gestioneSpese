@@ -75,5 +75,4 @@ _(Scelte prese durante lo sviluppo non coperte dal piano, con data e motivo.)_
 
 _(Bug noti, cose rimandate, domande per l'utente.)_
 
-- **Ramo Git (per la Fase 4):** il ramo locale è `master`, ma il deploy descritto nel piano parte dai push su `main`. Va rinominato prima di pubblicare.
 - **`start_url` (per la Fase 4):** `PIANO.md` §9 dice `"/"`, ma `PIANO.md` §2 dice `"./"`. Va usato `"./"`.
