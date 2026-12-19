@@ -1,12 +1,12 @@
 # Stato del progetto
 
-**Fase attuale:** 2 – completata. La Fase 3 parte solo su richiesta.
+**Fase attuale:** 3 – completata. La Fase 4 parte solo su richiesta.
 
 | Fase | Stato | Completata il |
 |---|---|---|
 | 1 Fondamenta | ✅ fatta | 19/12/2026 |
 | 2 App base | ✅ fatta | 19/12/2026 |
-| 3 Backup | ⬜ da fare | |
+| 3 Backup | ✅ fatta | 19/12/2026 |
 | 4 PWA online | ⬜ da fare | |
 | 5 Comfort | ⬜ da fare | |
 | 6 Budget e ricorrenti | ⬜ da fare | |
@@ -15,20 +15,25 @@ Legenda: ⬜ da fare · 🟡 in corso · ✅ fatta
 
 ## Compiti della fase in corso
 
-Fase 2 – App base:
+Fase 3 – Backup e ripristino:
 
-- [x] `public/db.js`
-- [x] `public/stats.js`
-- [x] `tests/stats.test.mjs`
-- [x] UI in `index.html`, `styles.css`, `app.js`
-- [x] Sicurezza: testo dell’utente solo con `textContent`
-- [x] Accessibilità minima
+- [x] `public/backup.js`
+- [x] `tests/backup.test.mjs`
+- [x] SheetJS **0.20.3** (`xlsx.mini.min.js`, da cdn.sheetjs.com, licenza in `public/vendor/xlsx.LICENSE`)
+- [x] Export Excel
+- [x] Condivisione o download
+- [x] Schermata Impostazioni
+- [x] Promemoria del backup
+- [x] Comando `backup`
+- [x] `lastBackupAt` salvato dopo il backup
 
 Verifiche (19/12/2026), con Edge headless in formato telefono:
 
-- [x] 5 spese e 1 entrata, totali e categorie corretti, dati presenti dopo il ricaricamento
-- [x] `annulla`, pulsante del toast, eliminazione dal pannello, frecce dei mesi, filtro `ristoranti`
-- [x] 83 test su 83, nessun errore in console
+- [x] Backup, database cancellato, ripristino: dati identici
+- [x] Due ripristini con **Unisci**: nessun doppione
+- [x] Il file Excel si apre in Excel, con importi e date numerici
+- [x] 96 test su 96
+- [ ] Menu Condividi di Android: solo simulato, da provare sul telefono
 
 ## Decisioni
 
@@ -55,6 +60,16 @@ _(Scelte prese durante lo sviluppo non coperte dal piano, con data e motivo.)_
 - **Scelta categoria nell’anteprima:** menu nativo (`<select>`).
 - **Eliminazione:** conferma con un secondo tocco sul pulsante, nel pannello.
 - **Memoria persistente:** richiesta già all’avvio; lo stato si vedrà nelle Impostazioni (Fase 3).
+
+19/12/2026 – Fase 3:
+
+- **Condivisione del backup:** il menu Condividi di Chrome non accetta `.json`, quindi si condivide una copia identica chiamata `spese-backup-AAAA-MM-GG.json.txt`. Il download resta `.json` e il ripristino accetta entrambi.
+- **Excel:** neanche `.xlsx` è condivisibile, quindi di fatto viene scaricato.
+- **Data dell’ultimo backup:** si aggiorna dopo una condivisione o un download; non se la condivisione è annullata. Con il download non si può sapere se il file viene conservato.
+- **File con errori:** se anche una sola voce non è valida, si rifiuta tutto il file.
+- **Impostazioni nel backup:** tutte, tranne `reminderHiddenUntil` (vale solo per questo telefono). Al ripristino, con **Unisci** vincono quelle presenti.
+- **Promemoria senza nessun backup:** compare quando la voce più vecchia è stata inserita da più di 7 giorni.
+- **Codice:** la schermata Impostazioni è in `public/settings.js`, per lasciare `backup.js` senza DOM. La versione dell’app nelle Impostazioni arriverà con il service worker (Fase 4).
 
 ## Problemi aperti
 

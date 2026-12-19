@@ -12,7 +12,7 @@ Il progetto è in costruzione: per lo stato vedi [docs/STATO.md](docs/STATO.md).
 
 ## Cosa si può fare ora
 
-Inserire voci, vedere il mese con totali e categorie, filtrare, annullare ed eliminare. Scrivi `aiuto` nella barra per gli esempi. Backup, installazione e uso offline arrivano nelle prossime fasi.
+Inserire voci, vedere il mese con totali e categorie, filtrare, annullare ed eliminare. Scrivi `aiuto` nella barra per gli esempi. Da ⚙ si fanno il backup, il ripristino e l’esportazione in Excel. Installazione e uso offline arrivano nelle prossime fasi.
 
 ## Avvio con Docker
 
