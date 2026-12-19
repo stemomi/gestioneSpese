@@ -1,6 +1,6 @@
 # Stato del progetto
 
-**Fase attuale:** 4 – in corso: pubblicata, manca la prova sul telefono.
+**Fase attuale:** 5 – completata, da pubblicare. La Fase 6 parte solo su richiesta. Della Fase 4 manca la prova sul telefono.
 
 | Fase | Stato | Completata il |
 |---|---|---|
@@ -8,12 +8,24 @@
 | 2 App base | ✅ fatta | 19/12/2026 |
 | 3 Backup | ✅ fatta | 19/12/2026 |
 | 4 PWA online | 🟡 in corso | |
-| 5 Comfort | ⬜ da fare | |
+| 5 Comfort | ✅ fatta | 19/12/2026 |
 | 6 Budget e ricorrenti | ⬜ da fare | |
 
 Legenda: ⬜ da fare · 🟡 in corso · ✅ fatta
 
 ## Compiti della fase in corso
+
+Fase 5 – Comfort:
+
+- [x] Grafico ad anello con legenda, percentuali e filtro
+- [x] Modifica di una voce
+- [x] Categorie imparate, con l’elenco nelle Impostazioni
+- [x] Ricerca in tutti i mesi, anche dall’icona 🔍
+- [x] Comandi completi ed esempi toccabili in `aiuto`
+- [x] Suggerimenti nella barra
+- [x] Test di `learned`, ricerca e completamento
+
+Verifiche (19/12/2026), con Edge headless in formato telefono: categoria corretta e ricordata, `cerca amazon` su più mesi con totale, grafico che filtra, 108 test su 108.
 
 Fase 4 – PWA installabile e online:
 
@@ -76,6 +88,13 @@ _(Scelte prese durante lo sviluppo non coperte dal piano, con data e motivo.)_
 - **Versione:** un numero solo, in `sw.js`; le Impostazioni lo chiedono al service worker.
 - **`npm run versione`:** aggiorna elenco dei file, impronta e versione. Un test fallisce se ci si dimentica, così non si pubblica un aggiornamento che il telefono non vedrebbe.
 - **Primo avvio:** il service worker prende subito il controllo (`clients.claim`), senza banner né ricarica.
+
+19/12/2026 – Fase 5:
+
+- **Si impara** dalla modifica di una voce e anche dalla categoria cambiata nell’anteprima. Senza descrizione non si impara; annullare la voce non toglie la regola (si elimina dalle Impostazioni).
+- **Tipo nella modifica:** c’è un campo Spesa / Entrata; scegliendo la categoria `Entrate` diventa Entrata.
+- **Grafico:** spicchi in ordine fisso di categoria, legenda ordinata per importo con percentuali e cifre; colori verificati per tema chiaro e scuro, "Altro" in grigio.
+- **Ricerca:** solo nelle descrizioni, in una vista che sostituisce totali e grafico.
 
 ## Problemi aperti
 
