@@ -1,6 +1,6 @@
 # Stato del progetto
 
-**Fase attuale:** 4 – in corso: mancano la pubblicazione e la prova sul telefono.
+**Fase attuale:** 4 – in corso: pubblicata, manca la prova sul telefono.
 
 | Fase | Stato | Completata il |
 |---|---|---|
@@ -32,7 +32,7 @@ Verifiche (19/12/2026):
 - [x] Offline, con il server spento: l’app si apre, salva una spesa ed esporta in Excel
 - [x] Aggiornamento: banner, "Aggiorna", nuova versione e dati conservati
 - [x] 100 test su 100
-- [ ] Push, GitHub Pages e Action verde
+- [x] Pubblicata su https://stemomi.github.io/gestioneSpese/ : Action verde, app installabile e funzionante senza rete
 - [ ] Telefono: installazione, schermo intero, modalità aereo, menu Condividi
 
 ## Decisioni
