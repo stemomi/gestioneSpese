@@ -1,6 +1,6 @@
 # Stato del progetto
 
-**Fase attuale:** 5 – completata, da pubblicare. La Fase 6 parte solo su richiesta. Della Fase 4 manca la prova sul telefono.
+**Fase attuale:** 6 – completata, da pubblicare. Della Fase 4 manca la prova sul telefono.
 
 | Fase | Stato | Completata il |
 |---|---|---|
@@ -9,11 +9,21 @@
 | 3 Backup | ✅ fatta | 19/12/2026 |
 | 4 PWA online | 🟡 in corso | |
 | 5 Comfort | ✅ fatta | 19/12/2026 |
-| 6 Budget e ricorrenti | ⬜ da fare | |
+| 6 Budget e ricorrenti | ✅ fatta | 19/12/2026 |
 
 Legenda: ⬜ da fare · 🟡 in corso · ✅ fatta
 
 ## Compiti della fase in corso
+
+Fase 6 – Budget, ricorrenti e confronto:
+
+- [x] Budget per categoria, con barre e avviso
+- [x] Voci ricorrenti
+- [x] Confronto col mese prima
+- [x] Budget e ricorrenti nel backup e nel ripristino
+- [x] Test di soglie, ricorrenti e confronto a gennaio
+
+Verifiche (19/12/2026), con Edge headless e data di sistema simulata: barra arancione e avviso oltre l’80%; 3 voci dopo 3 mesi e nessuna in più ricaricando; confronto corretto a gennaio; backup, cancellazione e ripristino con dati identici; 118 test su 118.
 
 Fase 5 – Comfort:
 
@@ -95,6 +105,15 @@ _(Scelte prese durante lo sviluppo non coperte dal piano, con data e motivo.)_
 - **Tipo nella modifica:** c’è un campo Spesa / Entrata; scegliendo la categoria `Entrate` diventa Entrata.
 - **Grafico:** spicchi in ordine fisso di categoria, legenda ordinata per importo con percentuali e cifre; colori verificati per tema chiaro e scuro, "Altro" in grigio.
 - **Ricerca:** solo nelle descrizioni, in una vista che sostituisce totali e grafico.
+
+19/12/2026 – Fase 6:
+
+- **Ricorrente nuova o riattivata:** non crea le date già passate. Se il giorno è oggi, la voce si crea subito.
+- **Doppioni:** ogni voce generata ha id `<ricorrente>:<mese>`. Eliminata a mano, non si ricrea.
+- **`annulla`** salta le voci ricorrenti: elimina l’ultima scritta a mano.
+- **Modificare una ricorrente:** si elimina e si aggiunge di nuovo (c’è Pausa / Riattiva).
+- **Backup:** `schema` resta 1, perché `recurring_id` e le nuove impostazioni sono aggiunte facoltative. Un file con budget o ricorrenti non validi viene rifiutato. Con **Unisci** restano le ricorrenti di entrambi.
+- **Confronto:** con il mese precedente intero; non compare se uno dei due mesi non ha spese. Le frecce sono solo sulle categorie in elenco.
 
 ## Problemi aperti
 

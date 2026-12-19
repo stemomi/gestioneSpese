@@ -12,7 +12,7 @@ Il progetto è in costruzione: per lo stato vedi [docs/STATO.md](docs/STATO.md).
 
 ## Cosa si può fare ora
 
-Inserire voci, vedere il mese con totali e grafico, filtrare, cercare, modificare, annullare ed eliminare. L’app ricorda le categorie che correggi. Scrivi `aiuto` nella barra per gli esempi. Da ⚙ si fanno il backup, il ripristino e l’esportazione in Excel. L’app si può installare sul telefono e funziona offline.
+Inserire voci, vedere il mese con totali e grafico, filtrare, cercare, modificare, annullare ed eliminare. L’app ricorda le categorie che correggi, controlla i budget mensili, crea le voci ricorrenti e confronta il mese con quello prima. Scrivi `aiuto` nella barra per gli esempi. Da ⚙ si fanno il backup, il ripristino e l’esportazione in Excel. L’app si può installare sul telefono e funziona offline.
 
 ## Avvio con Docker
 
