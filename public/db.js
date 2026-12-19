@@ -60,10 +60,54 @@ export const allExpenses = () => run('expenses', 'readonly', (s) => s.getAll());
 export const listByMonth = (month) => run('expenses', 'readonly', (s) =>
   s.index('spent_on').getAll(IDBKeyRange.bound(`${month}-01`, `${month}-31`)));
 
-/** L'ultima voce inserita, oppure undefined. */
+/** L'ultima voce inserita a mano (le ricorrenti non contano), oppure undefined. */
 export async function lastCreated() {
-  const cursor = await run('expenses', 'readonly', (s) => s.index('created_at').openCursor(null, 'prev'));
-  return cursor?.value;
+  const db = await open();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction('expenses', 'readonly');
+    let found;
+    const request = tx.objectStore('expenses').index('created_at').openCursor(null, 'prev');
+    request.onsuccess = () => {
+      const cursor = request.result;
+      if (!cursor) return;
+      if (cursor.value.recurring_id) cursor.continue();
+      else found = cursor.value;
+    };
+    tx.oncomplete = () => resolve(found);
+    tx.onabort = () => reject(tx.error);
+  });
+}
+
+/**
+ * Crea le voci ricorrenti mancanti in un'unica transazione: voci e ultimo mese generato
+ * si salvano insieme, e una voce già presente non viene toccata.
+ * @param {(rules:object[]) => {expenses:object[], rules:object[]}} generate
+ * @returns {Promise<number>} quante voci sono state aggiunte
+ */
+export async function runRecurring(generate) {
+  const db = await open();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(['expenses', 'settings'], 'readwrite');
+    const expenseStore = tx.objectStore('expenses');
+    const settingStore = tx.objectStore('settings');
+    let added = 0;
+    const request = settingStore.get('recurring');
+    request.onsuccess = () => {
+      if (!request.result?.length) return;
+      const { expenses, rules } = generate(request.result);
+      for (const expense of expenses) {
+        const existing = expenseStore.getKey(expense.id);
+        existing.onsuccess = () => {
+          if (existing.result !== undefined) return;
+          expenseStore.add(expense);
+          added++;
+        };
+      }
+      settingStore.put(rules, 'recurring');
+    };
+    tx.oncomplete = () => resolve(added);
+    tx.onabort = () => reject(tx.error);
+  });
 }
 
 export const getSetting = (key) => run('settings', 'readonly', (s) => s.get(key));

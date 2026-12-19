@@ -102,3 +102,56 @@ export function suggest(text, expenses, limit = 3) {
   }
   return [];
 }
+
+// --- Budget ------------------------------------------------------------------
+
+/** 'ok' fino all'80%, 'warn' fino al 100%, 'over' oltre. */
+export function budgetLevel(spent, limit) {
+  if (cents(spent) > cents(limit)) return 'over';
+  return cents(spent) * 100 > cents(limit) * 80 ? 'warn' : 'ok';
+}
+
+export const budgetPercent = (spent, limit) => Math.round((cents(spent) / cents(limit)) * 100);
+
+const spentIn = (expenses, month, category) => expenses
+  .filter((e) => e.kind === 'expense' && e.category === category && e.spent_on.startsWith(month))
+  .reduce((sum, e) => sum + cents(e.amount), 0) / 100;
+
+/**
+ * L'avviso se la voce nuova o modificata fa superare l'80% o il 100% del budget.
+ * @param {object[]} before voci prima del salvataggio
+ * @returns {string|null}
+ */
+export function budgetAlert(budgets, before, changed) {
+  const limit = budgets?.[changed.category];
+  if (!limit || changed.kind !== 'expense') return null;
+  const month = changed.spent_on.slice(0, 7);
+  const old = spentIn(before, month, changed.category);
+  const after = [...before.filter((e) => e.id !== changed.id), changed];
+  const spent = spentIn(after, month, changed.category);
+
+  const ranks = { ok: 0, warn: 1, over: 2 };
+  if (ranks[budgetLevel(spent, limit)] <= ranks[budgetLevel(old, limit)]) return null;
+  return `${changed.category}: ${budgetPercent(spent, limit)}% del budget`;
+}
+
+// --- Confronto col mese prima ------------------------------------------------
+
+/**
+ * Differenze fra due riepiloghi di monthSummary.
+ * percentuale è null se uno dei due mesi non ha spese.
+ */
+export function compareMonths(current, previous) {
+  const totals = (summary) => new Map(summary.perCategoria.map((r) => [r.category, cents(r.totale)]));
+  const now = totals(current);
+  const then = totals(previous);
+  const perCategoria = {};
+  for (const category of new Set([...now.keys(), ...then.keys()])) {
+    perCategoria[category] = ((now.get(category) ?? 0) - (then.get(category) ?? 0)) / 100;
+  }
+  const comparable = current.spese > 0 && previous.spese > 0;
+  return {
+    percentuale: comparable ? Math.round(((current.spese - previous.spese) / previous.spese) * 100) : null,
+    perCategoria,
+  };
+}

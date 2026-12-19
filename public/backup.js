@@ -1,6 +1,7 @@
 // Backup, ripristino e dati per Excel: logica pura, niente DOM.
 import { CATEGORIES, isoDate } from './parser.js';
 import { monthSummary, groupByDay } from './stats.js';
+import { isValidRule, mergeRules } from './recurring.js';
 
 export const APP = 'spiccioli';
 export const SCHEMA = 1;
@@ -56,6 +57,18 @@ function expenseProblem(item) {
   return null;
 }
 
+// Budget e ricorrenti sbagliati farebbero nascere dati non validi.
+function settingsProblem({ budgets = {}, recurring = [] }) {
+  const validBudgets = isObject(budgets) && Object.entries(budgets)
+    .every(([category, limit]) => CATEGORIES.includes(category) && typeof limit === 'number' && limit > 0);
+  if (!validBudgets) return 'Budget non validi.';
+  if (!Array.isArray(recurring) || !recurring.every(isValidRule)
+    || new Set(recurring.map((rule) => rule.id)).size !== recurring.length) {
+    return 'Voci ricorrenti non valide.';
+  }
+  return null;
+}
+
 /**
  * Controlla un backup letto da file. Se anche una sola voce è errata, si rifiuta tutto il file.
  * @returns {{ok:boolean, errors:string[], count:number, from:string|null, to:string|null}}
@@ -70,6 +83,8 @@ export function validateBackup(obj) {
   }
   if (!Array.isArray(obj.expenses)) return fail('Nel file manca l’elenco delle voci.');
   if (obj.settings !== undefined && !isObject(obj.settings)) return fail('Impostazioni non valide.');
+  const settingsError = settingsProblem(obj.settings ?? {});
+  if (settingsError) return fail(settingsError);
 
   const errors = [];
   const ids = new Set();
@@ -107,6 +122,9 @@ export function restoreSettings(current, backup, mode) {
     result = { ...incoming, ...current };
     for (const [key, value] of Object.entries(current)) {
       if (isObject(value) && isObject(incoming[key])) result[key] = { ...incoming[key], ...value };
+    }
+    if (current.recurring && incoming.recurring) {
+      result.recurring = mergeRules(current.recurring, incoming.recurring);
     }
   }
   const dates = [current.lastBackupAt, backup.exported_at].filter(isTimestamp).sort();
