@@ -1,0 +1,15 @@
+services:
+  web:
+    image: nginx:alpine
+    ports:
+      - "8080:80"
+    volumes:
+      - ./public:/usr/share/nginx/html/gestioneSpese:ro
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
+
+  test:
+    image: node:22-alpine
+    working_dir: /app
+    volumes:
+      - .:/app
+    command: node --test "tests/*.test.mjs"
