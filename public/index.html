@@ -4,13 +4,80 @@
   <meta charset="utf-8">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; connect-src 'self'">
   <meta name="referrer" content="no-referrer">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+  <meta name="color-scheme" content="light dark">
   <title>Spiccioli</title>
   <!-- Icona vuota: evita il 404 di favicon.ico finché non ci sono le icone vere. -->
   <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="./styles.css">
   <script type="module" src="./app.js"></script>
 </head>
 <body>
-  <main id="app"></main>
+  <header class="month">
+    <button type="button" id="prev-month" class="icon" aria-label="Mese precedente">‹</button>
+    <h1 id="month-title"></h1>
+    <button type="button" id="next-month" class="icon" aria-label="Mese successivo">›</button>
+  </header>
+
+  <main>
+    <dl class="totals">
+      <div><dt>Spese</dt><dd id="total-expense"></dd></div>
+      <div><dt>Entrate</dt><dd id="total-income"></dd></div>
+      <div><dt>Saldo</dt><dd id="total-balance"></dd></div>
+    </dl>
+
+    <ul id="categories" class="categories" aria-label="Spese per categoria"></ul>
+
+    <div id="filter" class="filter" hidden>
+      <span id="filter-text"></span>
+      <button type="button" id="filter-clear">Togli filtro</button>
+    </div>
+
+    <p id="empty" class="empty" hidden></p>
+    <div id="list"></div>
+  </main>
+
+  <footer class="composer">
+    <div id="toast" class="toast" role="status" hidden>
+      <span id="toast-text"></span>
+      <button type="button" id="toast-undo">Annulla</button>
+    </div>
+    <div id="preview" class="preview" aria-live="polite" hidden>
+      <span id="preview-before"></span>
+      <select id="preview-category" aria-label="Categoria"></select>
+      <span id="preview-after"></span>
+    </div>
+    <form id="entry-form">
+      <input id="entry" type="text" enterkeyhint="send" autocomplete="off" maxlength="300"
+        placeholder="12,50 pizza" aria-label="Scrivi una spesa o un comando">
+      <button type="submit" class="send" aria-label="Invia">➤</button>
+    </form>
+  </footer>
+
+  <dialog id="detail" class="sheet" aria-labelledby="detail-title">
+    <h2 id="detail-title"></h2>
+    <dl id="detail-data"></dl>
+    <div class="actions">
+      <button type="button" id="detail-close">Chiudi</button>
+      <button type="button" id="detail-delete" class="danger">Elimina</button>
+    </div>
+  </dialog>
+
+  <dialog id="help" class="sheet" aria-labelledby="help-title">
+    <h2 id="help-title">Cosa puoi scrivere</h2>
+    <dl>
+      <dt>12,50 pizza</dt><dd>spesa di oggi</dd>
+      <dt>ieri 60 benzina</dt><dd>spesa di ieri</dd>
+      <dt>15/12 30 cinema</dt><dd>spesa in una data precisa</dd>
+      <dt>+1500 stipendio</dt><dd>entrata</dd>
+      <dt>10 biglietti #svago</dt><dd>categoria scelta da te</dd>
+      <dt>annulla</dt><dd>elimina l’ultima voce inserita</dd>
+      <dt>mese · mese scorso</dt><dd>riepilogo del mese</dd>
+      <dt>oggi · ieri</dt><dd>voci di quel giorno</dd>
+      <dt>ristoranti · spese casa</dt><dd>voci di una categoria</dd>
+      <dt>tutto</dt><dd>toglie i filtri</dd>
+    </dl>
+    <form method="dialog" class="actions"><button>Chiudi</button></form>
+  </dialog>
 </body>
 </html>
