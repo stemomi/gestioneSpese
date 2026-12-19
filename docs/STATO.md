@@ -106,6 +106,10 @@ _(Scelte prese durante lo sviluppo non coperte dal piano, con data e motivo.)_
 - **Grafico:** spicchi in ordine fisso di categoria, legenda ordinata per importo con percentuali e cifre; colori verificati per tema chiaro e scuro, "Altro" in grigio.
 - **Ricerca:** solo nelle descrizioni, in una vista che sostituisce totali e grafico.
 
+19/12/2026 – dopo la Fase 6:
+
+- **Prezzo nell’anteprima:** l’importo si può correggere prima di inviare; se la frase non ha numeri (`caffè`), si scrive lì. Riscrivendo la frase vale di nuovo il suo numero.
+
 19/12/2026 – Fase 6:
 
 - **Ricorrente nuova o riattivata:** non crea le date già passate. Se il giorno è oggi, la voce si crea subito.

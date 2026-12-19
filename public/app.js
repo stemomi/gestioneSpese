@@ -14,6 +14,7 @@ import * as db from './db.js';
 const $ = (id) => document.getElementById(id);
 const input = $('entry');
 const categorySelect = $('preview-category');
+const amountInput = $('preview-amount');
 
 // useGrouping: senza, in italiano 1500 resta "1500,00 €" invece di "1.500,00 €".
 const money = new Intl.NumberFormat('it-IT', { style: 'currency', currency: 'EUR', useGrouping: 'always' });
@@ -33,6 +34,7 @@ const state = {
   category: null, // filtro per categoria
   day: null, // filtro per giorno (YYYY-MM-DD)
   chosenCategory: null, // categoria scelta a mano nell'anteprima
+  chosenAmount: null, // prezzo scritto a mano nell'anteprima (testo)
   query: null, // testo cercato; null se la ricerca è chiusa
 };
 
@@ -365,6 +367,7 @@ const EXAMPLES = [
 
 function useText(text) {
   input.value = text;
+  state.chosenAmount = null;
   updatePreview();
   input.focus();
 }
@@ -373,14 +376,29 @@ function useText(text) {
 
 function resetChoice() {
   state.chosenCategory = null;
+  state.chosenAmount = null;
 }
 
-// La voce che verrebbe salvata, con l'eventuale categoria scelta a mano.
+/**
+ * La voce che verrebbe salvata, con le scelte fatte a mano nell'anteprima.
+ * needsPrice: il prezzo manca o non è valido, e va chiesto.
+ */
 function readEntry(text) {
-  const entry = parseEntry(text, today(), learned);
-  if (entry.error || !state.chosenCategory) return entry;
+  let entry = parseEntry(text, today(), learned);
+  // "caffè" senza numero: si riconosce il resto e il prezzo si scrive nell'anteprima.
+  const missing = Boolean(entry.error?.startsWith('Manca')) && /\p{L}/u.test(text);
+  if (missing) entry = parseEntry(`1 ${text}`, today(), learned);
+  if (entry.error) return { entry };
+
+  let needsPrice = missing;
+  if (state.chosenAmount !== null) {
+    const amount = parseAmount(state.chosenAmount);
+    needsPrice = amount === null;
+    if (!needsPrice) entry = { ...entry, amount };
+  }
   const category = state.chosenCategory;
-  return { ...entry, category, kind: category === 'Entrate' ? 'income' : entry.kind };
+  if (category) entry = { ...entry, category, kind: category === 'Entrate' ? 'income' : entry.kind };
+  return { entry, needsPrice };
 }
 
 function updatePreview() {
@@ -391,8 +409,10 @@ function updatePreview() {
   renderSuggestions(command ? '' : input.value);
   if (!text) return;
 
-  const entry = command ? null : readEntry(text);
-  categorySelect.hidden = !entry || Boolean(entry.error);
+  const { entry, needsPrice } = command ? {} : readEntry(text);
+  const valid = Boolean(entry && !entry.error);
+  $('preview-price').hidden = !valid;
+  categorySelect.hidden = !valid;
   $('preview-after').textContent = '';
 
   if (command) {
@@ -400,7 +420,11 @@ function updatePreview() {
   } else if (entry.error) {
     $('preview-before').textContent = entry.error;
   } else {
-    $('preview-before').textContent = `${signedAmount(entry)} ·`;
+    $('preview-before').textContent = entry.kind === 'income' ? '+' : '';
+    // Mentre si scrive il prezzo, il campo non va sovrascritto.
+    if (state.chosenAmount === null) {
+      amountInput.value = needsPrice ? '' : entry.amount.toFixed(2).replace('.', ',');
+    }
     categorySelect.value = entry.category;
     $('preview-after').textContent = `· ${dayLabel(entry.spent_on).toLowerCase()}`;
   }
@@ -480,9 +504,15 @@ async function submit() {
   if (!text || sending) return;
 
   const command = parseCommand(text);
-  const entry = command ? null : readEntry(text);
+  const { entry, needsPrice } = command ? {} : readEntry(text);
   if (entry?.error) {
     updatePreview();
+    return;
+  }
+  if (needsPrice) {
+    updatePreview();
+    toast('Scrivi il prezzo.');
+    amountInput.focus();
     return;
   }
 
@@ -522,7 +552,21 @@ categorySelect.addEventListener('change', () => {
   input.focus();
 });
 
-input.addEventListener('input', updatePreview);
+input.addEventListener('input', () => {
+  state.chosenAmount = null; // riscrivendo la frase vale di nuovo il suo numero
+  updatePreview();
+});
+amountInput.addEventListener('focus', () => amountInput.select());
+amountInput.addEventListener('input', () => {
+  state.chosenAmount = amountInput.value;
+  updatePreview();
+});
+amountInput.addEventListener('keydown', async (event) => {
+  if (event.key !== 'Enter') return;
+  event.preventDefault();
+  await submit();
+  if (!input.value) input.focus();
+});
 $('entry-form').addEventListener('submit', (event) => {
   event.preventDefault();
   submit();

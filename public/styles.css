@@ -211,6 +211,8 @@ li:only-child .item { border-radius: 10px; }
 .send { min-width: 52px; background: var(--accent); color: var(--on-accent); border: 0; }
 .preview { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-bottom: 8px; }
 .preview select { padding: 0 8px; }
+.price { display: flex; align-items: center; gap: 4px; }
+.price input { width: 6.5em; padding: 0 8px; text-align: right; }
 
 .toast {
   position: absolute;
