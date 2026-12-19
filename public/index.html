@@ -19,6 +19,7 @@
     <button type="button" id="prev-month" class="icon" aria-label="Mese precedente">‹</button>
     <h1 id="month-title"></h1>
     <button type="button" id="next-month" class="icon" aria-label="Mese successivo">›</button>
+    <button type="button" id="open-search" class="icon" aria-label="Cerca">🔍</button>
     <button type="button" id="open-settings" class="icon" aria-label="Impostazioni">⚙</button>
   </header>
 
@@ -34,13 +35,23 @@
       <button type="button" id="reminder-close" class="icon" aria-label="Nascondi per 24 ore">✕</button>
     </div>
 
-    <dl class="totals">
+    <div id="search" class="search" role="search" hidden>
+      <input id="search-input" type="search" enterkeyhint="search" autocomplete="off" maxlength="200"
+        placeholder="Cerca nelle descrizioni" aria-label="Cerca nelle descrizioni di tutti i mesi">
+      <button type="button" id="search-close">Chiudi</button>
+    </div>
+    <p id="search-total" class="search-total" role="status" hidden></p>
+
+    <dl id="totals" class="totals">
       <div><dt>Spese</dt><dd id="total-expense"></dd></div>
       <div><dt>Entrate</dt><dd id="total-income"></dd></div>
       <div><dt>Saldo</dt><dd id="total-balance"></dd></div>
     </dl>
 
-    <ul id="categories" class="categories" aria-label="Spese per categoria"></ul>
+    <section id="chart" aria-label="Spese per categoria">
+      <svg id="donut" class="donut" viewBox="0 0 200 200" aria-hidden="true"></svg>
+      <ul id="categories" class="categories"></ul>
+    </section>
 
     <div id="filter" class="filter" hidden>
       <span id="filter-text"></span>
@@ -56,6 +67,7 @@
       <span id="toast-text"></span>
       <button type="button" id="toast-undo">Annulla</button>
     </div>
+    <div id="suggestions" class="suggestions" aria-label="Suggerimenti" hidden></div>
     <div id="preview" class="preview" aria-live="polite" hidden>
       <span id="preview-before"></span>
       <select id="preview-category" aria-label="Categoria"></select>
@@ -69,12 +81,25 @@
   </footer>
 
   <dialog id="detail" class="sheet" aria-labelledby="detail-title">
-    <h2 id="detail-title"></h2>
-    <dl id="detail-data"></dl>
-    <div class="actions">
-      <button type="button" id="detail-close">Chiudi</button>
-      <button type="button" id="detail-delete" class="danger">Elimina</button>
-    </div>
+    <h2 id="detail-title">Modifica voce</h2>
+    <form id="detail-form" class="fields" novalidate>
+      <label>Importo (€)<input id="edit-amount" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label>Tipo
+        <select id="edit-kind">
+          <option value="expense">Spesa</option>
+          <option value="income">Entrata</option>
+        </select>
+      </label>
+      <label>Categoria<select id="edit-category"></select></label>
+      <label>Descrizione<input id="edit-description" type="text" maxlength="200" autocomplete="off"></label>
+      <label>Data<input id="edit-date" type="date" required></label>
+      <p id="edit-error" class="negative" role="alert"></p>
+      <div class="actions">
+        <button type="button" id="detail-delete" class="danger">Elimina</button>
+        <button type="button" id="detail-close">Chiudi</button>
+        <button type="submit" class="primary">Salva</button>
+      </div>
+    </form>
   </dialog>
 
   <dialog id="settings" class="sheet" aria-labelledby="settings-title">
@@ -97,6 +122,9 @@
       </div>
     </div>
     <p id="settings-status" role="status"></p>
+    <h3>Categorie imparate</h3>
+    <p id="learned-empty" class="muted">Nessuna. Quando correggi la categoria di una voce, l’app la ricorda.</p>
+    <ul id="learned" class="learned"></ul>
     <p id="storage-status" class="muted"></p>
     <p id="app-version" class="muted"></p>
     <form method="dialog" class="actions"><button>Chiudi</button></form>
@@ -104,19 +132,8 @@
 
   <dialog id="help" class="sheet" aria-labelledby="help-title">
     <h2 id="help-title">Cosa puoi scrivere</h2>
-    <dl>
-      <dt>12,50 pizza</dt><dd>spesa di oggi</dd>
-      <dt>ieri 60 benzina</dt><dd>spesa di ieri</dd>
-      <dt>15/12 30 cinema</dt><dd>spesa in una data precisa</dd>
-      <dt>+1500 stipendio</dt><dd>entrata</dd>
-      <dt>10 biglietti #svago</dt><dd>categoria scelta da te</dd>
-      <dt>annulla</dt><dd>elimina l’ultima voce inserita</dd>
-      <dt>mese · mese scorso</dt><dd>riepilogo del mese</dd>
-      <dt>oggi · ieri</dt><dd>voci di quel giorno</dd>
-      <dt>ristoranti · spese casa</dt><dd>voci di una categoria</dd>
-      <dt>tutto</dt><dd>toglie i filtri</dd>
-      <dt>backup</dt><dd>salva o ripristina i dati</dd>
-    </dl>
+    <p class="muted">Tocca un esempio per portarlo nella barra.</p>
+    <ul id="examples" class="examples"></ul>
     <form method="dialog" class="actions"><button>Chiudi</button></form>
   </dialog>
 </body>

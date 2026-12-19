@@ -1,6 +1,7 @@
 // Interfaccia e stato. Il testo dell'utente entra nel DOM solo tramite textContent.
-import { CATEGORIES, parseEntry, parseCommand, isoDate } from './parser.js';
-import { monthSummary, groupByDay, shiftMonth, shiftDay } from './stats.js';
+import { CATEGORIES, parseEntry, parseCommand, parseAmount, learnCategory, isoDate } from './parser.js';
+import { monthSummary, groupByDay, shiftMonth, shiftDay, searchExpenses, suggest } from './stats.js';
+import { drawDonut } from './chart.js';
 import { backupReminder } from './backup.js';
 import { initSettings, openSettings, backupNow } from './settings.js';
 import * as db from './db.js';
@@ -26,7 +27,12 @@ const state = {
   category: null, // filtro per categoria
   day: null, // filtro per giorno (YYYY-MM-DD)
   chosenCategory: null, // categoria scelta a mano nell'anteprima
+  query: null, // testo cercato; null se la ricerca è chiusa
 };
+
+// Copie in memoria, aggiornate a ogni disegno: servono mentre si scrive.
+let history = [];
+let learned = {};
 
 function dayLabel(iso) {
   const now = today();
@@ -50,10 +56,29 @@ let renderCount = 0;
 
 async function render() {
   const current = ++renderCount;
-  const items = await db.listByMonth(state.month);
+  const [items, all, rules, lastBackupAt, hiddenUntil] = await Promise.all([
+    db.listByMonth(state.month),
+    db.allExpenses(),
+    db.getSetting('learned'),
+    db.getSetting('lastBackupAt'),
+    db.getSetting('reminderHiddenUntil'),
+  ]);
   if (current !== renderCount) return; // nel frattempo è partito un disegno più recente
+  history = all;
+  learned = rules ?? {};
 
   $('month-title').textContent = monthFormat.format(fromIso(`${state.month}-01`));
+
+  const searching = state.query !== null;
+  $('search').hidden = !searching;
+  $('search-total').hidden = !searching;
+  $('totals').hidden = searching;
+  $('chart').hidden = searching;
+  renderReminder(searching ? null : backupReminder({ expenses: all, lastBackupAt, hiddenUntil }));
+  if (searching) {
+    renderSearch(searchExpenses(all, state.query));
+    return;
+  }
 
   const summary = monthSummary(items);
   $('total-expense').textContent = money.format(summary.spese);
@@ -61,22 +86,17 @@ async function render() {
   $('total-balance').textContent = money.format(summary.saldo);
   $('total-balance').className = summary.saldo < 0 ? 'negative' : '';
 
-  renderCategories(summary.perCategoria);
+  renderCategories(summary);
 
   const visible = items.filter((e) =>
     (!state.category || e.category === state.category) && (!state.day || e.spent_on === state.day));
   renderFilter(visible);
-  renderList(visible);
-  await renderReminder(current);
+  renderList(visible, state.category || state.day
+    ? 'Nessuna voce con questo filtro.'
+    : 'Nessuna voce in questo mese. Scrivi qui sotto, per esempio “12,50 pizza”.');
 }
 
-async function renderReminder(current) {
-  const reminder = backupReminder({
-    expenses: await db.allExpenses(),
-    lastBackupAt: await db.getSetting('lastBackupAt'),
-    hiddenUntil: await db.getSetting('reminderHiddenUntil'),
-  });
-  if (current !== renderCount) return;
+function renderReminder(reminder) {
   $('reminder').hidden = !reminder;
   if (!reminder) return;
   $('reminder-text').textContent = reminder.days === null
@@ -84,20 +104,44 @@ async function renderReminder(current) {
     : `Ultimo backup ${reminder.days} giorni fa.`;
 }
 
-function renderCategories(rows) {
-  $('categories').replaceChildren(...rows.map(({ category, totale, percentuale }) => {
+const totalsText = (items) => {
+  const { spese, entrate } = monthSummary(items);
+  return [spese && money.format(spese), entrate && `+${money.format(entrate)}`].filter(Boolean);
+};
+
+function renderSearch(found) {
+  $('filter').hidden = true;
+  const count = found.length === 1 ? '1 voce' : `${found.length} voci`;
+  $('search-total').textContent = state.query.trim() ? [count, ...totalsText(found)].join(' · ') : '';
+  renderList(found, state.query.trim() ? 'Nessuna voce trovata.' : 'Scrivi cosa cercare.');
+}
+
+function toggleCategory(category) {
+  state.category = state.category === category ? null : category;
+  render().catch(onFailure);
+}
+
+function renderCategories({ perCategoria, spese }) {
+  $('chart').hidden = perCategoria.length === 0;
+  drawDonut($('donut'), perCategoria, {
+    selected: state.category,
+    total: spese,
+    format: (value) => money.format(value),
+    onSelect: toggleCategory,
+  });
+
+  // La legenda dice tutto anche senza distinguere i colori.
+  $('categories').replaceChildren(...perCategoria.map(({ category, totale, percentuale }) => {
     const button = element('button');
     button.type = 'button';
     button.setAttribute('aria-pressed', String(state.category === category));
-    const bar = element('span', 'bar');
-    const fill = element('span');
-    fill.style.width = `${percentuale}%`;
-    bar.append(fill);
-    button.append(element('span', '', category), element('span', '', money.format(totale)), bar);
-    button.addEventListener('click', () => {
-      state.category = state.category === category ? null : category;
-      render();
-    });
+    button.append(
+      element('span', `swatch cat-${category}`),
+      element('span', '', category),
+      element('span', 'share', `${percentuale.toLocaleString('it-IT')}%`),
+      element('span', '', money.format(totale)),
+    );
+    button.addEventListener('click', () => toggleCategory(category));
     const li = element('li');
     li.append(button);
     return li;
@@ -108,16 +152,12 @@ function renderFilter(visible) {
   const active = [state.day && dayLabel(state.day), state.category].filter(Boolean);
   $('filter').hidden = active.length === 0;
   if (!active.length) return;
-  const { spese, entrate } = monthSummary(visible);
-  const totals = [spese && money.format(spese), entrate && `+${money.format(entrate)}`].filter(Boolean);
-  $('filter-text').textContent = [...active, ...totals].join(' · ');
+  $('filter-text').textContent = [...active, ...totalsText(visible)].join(' · ');
 }
 
-function renderList(items) {
+function renderList(items, emptyMessage) {
   $('empty').hidden = items.length > 0;
-  $('empty').textContent = state.category || state.day
-    ? 'Nessuna voce con questo filtro.'
-    : 'Nessuna voce in questo mese. Scrivi qui sotto, per esempio “12,50 pizza”.';
+  $('empty').textContent = emptyMessage;
 
   $('list').replaceChildren(...groupByDay(items).map(({ day, items: entries }) => {
     const section = element('section');
@@ -143,7 +183,20 @@ function renderList(items) {
 function goToMonth(month) {
   state.month = month;
   state.day = null;
-  render();
+  state.query = null;
+  render().catch(onFailure);
+}
+
+function openSearch(query = '') {
+  Object.assign(state, { query, category: null, day: null });
+  $('search-input').value = query;
+  render().catch(onFailure);
+  window.scrollTo({ top: 0 });
+}
+
+function closeSearch() {
+  state.query = null;
+  render().catch(onFailure);
 }
 
 // --- Toast -------------------------------------------------------------------
@@ -167,9 +220,10 @@ async function remove(entry, verb) {
   await render();
 }
 
-// --- Dettaglio ---------------------------------------------------------------
+// --- Modifica di una voce ----------------------------------------------------
 
 let detailEntry = null;
+let previousCategory = null;
 let deleteArmed = false;
 
 function armDelete(armed) {
@@ -180,16 +234,74 @@ function armDelete(armed) {
 function openDetail(entry) {
   detailEntry = entry;
   armDelete(false);
-  $('detail-title').textContent = entry.description || entry.category;
-  const rows = [
-    ['Importo', signedAmount(entry)],
-    ['Tipo', entry.kind === 'income' ? 'Entrata' : 'Spesa'],
-    ['Categoria', entry.category],
-    ['Data', italianDate(entry.spent_on)],
-  ];
-  $('detail-data').replaceChildren(...rows.flatMap(([label, value]) =>
-    [element('dt', '', label), element('dd', '', value)]));
+  $('edit-amount').value = entry.amount.toFixed(2).replace('.', ',');
+  $('edit-kind').value = entry.kind;
+  $('edit-category').value = entry.category;
+  previousCategory = entry.category;
+  $('edit-description').value = entry.description;
+  $('edit-date').value = entry.spent_on;
+  $('edit-error').textContent = '';
   $('detail').showModal();
+}
+
+async function remember(description, category) {
+  const next = learnCategory(learned, description, category);
+  if (next === learned) return;
+  await db.setSetting('learned', next);
+  learned = next;
+}
+
+async function saveDetail() {
+  const amount = parseAmount($('edit-amount').value);
+  const date = $('edit-date').value;
+  if (amount === null) {
+    $('edit-error').textContent = 'Importo non valido. Esempio: 12,50';
+    return;
+  }
+  if (!date) {
+    $('edit-error').textContent = 'Scegli una data.';
+    return;
+  }
+  const changed = {
+    ...detailEntry,
+    amount,
+    kind: $('edit-kind').value,
+    category: $('edit-category').value,
+    description: $('edit-description').value.trim(),
+    spent_on: date,
+    updated_at: new Date().toISOString(),
+  };
+  await db.updateExpense(changed);
+  if (changed.category !== detailEntry.category) await remember(changed.description, changed.category);
+  $('detail').close();
+  toast(`Modificata: ${signedAmount(changed)} · ${changed.category}`);
+  await render();
+}
+
+// --- Aiuto -------------------------------------------------------------------
+
+const EXAMPLES = [
+  ['12,50 pizza', 'spesa di oggi'],
+  ['ieri 60 benzina', 'spesa di ieri'],
+  ['15/12 30 cinema', 'spesa in una data precisa'],
+  ['+1500 stipendio', 'entrata'],
+  ['10 biglietti #svago', 'categoria scelta da te'],
+  ['annulla', 'elimina l’ultima voce inserita'],
+  ['mese', 'riepilogo del mese'],
+  ['mese scorso', 'il mese precedente'],
+  ['oggi', 'voci di oggi'],
+  ['ieri', 'voci di ieri'],
+  ['ristoranti', 'voci di una categoria'],
+  ['quanto ho speso in svago', 'anche così'],
+  ['cerca amazon', 'cerca in tutti i mesi'],
+  ['tutto', 'toglie i filtri'],
+  ['backup', 'salva o ripristina i dati'],
+];
+
+function useText(text) {
+  input.value = text;
+  updatePreview();
+  input.focus();
 }
 
 // --- Barra di inserimento ----------------------------------------------------
@@ -200,7 +312,7 @@ function resetChoice() {
 
 // La voce che verrebbe salvata, con l'eventuale categoria scelta a mano.
 function readEntry(text) {
-  const entry = parseEntry(text, today());
+  const entry = parseEntry(text, today(), learned);
   if (entry.error || !state.chosenCategory) return entry;
   const category = state.chosenCategory;
   return { ...entry, category, kind: category === 'Entrate' ? 'income' : entry.kind };
@@ -210,9 +322,10 @@ function updatePreview() {
   const text = input.value.trim();
   if (!text) resetChoice();
   $('preview').hidden = !text;
+  const command = text ? parseCommand(text) : null;
+  renderSuggestions(command ? '' : input.value);
   if (!text) return;
 
-  const command = parseCommand(text);
   const entry = command ? null : readEntry(text);
   categorySelect.hidden = !entry || Boolean(entry.error);
   $('preview-after').textContent = '';
@@ -228,20 +341,41 @@ function updatePreview() {
   }
 }
 
+function renderSuggestions(text) {
+  const found = suggest(text, history);
+  $('suggestions').hidden = found.length === 0;
+  $('suggestions').replaceChildren(...found.map(({ description, text: completed }) => {
+    const button = element('button', '', description);
+    button.type = 'button';
+    // Il tocco non deve togliere il cursore dalla barra, o si chiude la tastiera.
+    button.addEventListener('pointerdown', (event) => event.preventDefault());
+    button.addEventListener('click', () => useText(completed));
+    return button;
+  }));
+}
+
 async function save(entry) {
+  // Se la categoria è stata corretta a mano, si ricorda per la prossima volta.
+  if (state.chosenCategory && state.chosenCategory !== parseEntry(input.value, today(), learned).category) {
+    await remember(entry.description, state.chosenCategory);
+  }
   const now = new Date().toISOString();
   const saved = { id: crypto.randomUUID(), ...entry, created_at: now, updated_at: now };
   await db.addExpense(saved);
 
   // Si mostra il mese della nuova voce, senza filtri che la nasconderebbero.
-  Object.assign(state, { month: saved.spent_on.slice(0, 7), category: null, day: null });
+  Object.assign(state, { month: saved.spent_on.slice(0, 7), category: null, day: null, query: null });
   const parts = [`Salvato: ${signedAmount(saved)}`, saved.category];
   if (saved.spent_on !== today()) parts.push(dayLabel(saved.spent_on).toLowerCase());
   toast(parts.join(' · '), saved.id);
 }
 
 async function execute(command) {
+  if (['month', 'day', 'filter'].includes(command.command)) state.query = null;
   switch (command.command) {
+    case 'search':
+      openSearch(command.query);
+      return;
     case 'undo': {
       const last = await db.lastCreated();
       if (last) await remove(last, 'Annullato');
@@ -267,9 +401,6 @@ async function execute(command) {
     case 'backup':
       input.blur();
       await openSettings();
-      return;
-    default:
-      toast('Disponibile presto.');
       return;
   }
   await render();
@@ -316,7 +447,9 @@ const onFailure = (error) => {
   toast('Errore: non riesco ad accedere ai dati.');
 };
 
-categorySelect.append(...CATEGORIES.map((category) => new Option(category, category)));
+for (const select of [categorySelect, $('edit-category')]) {
+  select.append(...CATEGORIES.map((category) => new Option(category, category)));
+}
 categorySelect.addEventListener('change', () => {
   state.chosenCategory = categorySelect.value;
   updatePreview();
@@ -331,6 +464,47 @@ $('entry-form').addEventListener('submit', (event) => {
 
 $('prev-month').addEventListener('click', () => goToMonth(shiftMonth(state.month, -1)));
 $('next-month').addEventListener('click', () => goToMonth(shiftMonth(state.month, 1)));
+$('open-search').addEventListener('click', () => {
+  openSearch(state.query ?? '');
+  $('search-input').focus();
+});
+$('search-input').addEventListener('input', () => {
+  state.query = $('search-input').value;
+  render().catch(onFailure);
+});
+$('search-input').addEventListener('keydown', (event) => {
+  if (event.key === 'Enter') $('search-input').blur(); // chiude la tastiera
+});
+$('search-close').addEventListener('click', closeSearch);
+
+$('examples').append(...EXAMPLES.map(([text, meaning]) => {
+  const button = element('button');
+  button.type = 'button';
+  button.append(element('strong', '', text), element('small', '', meaning));
+  button.addEventListener('click', () => {
+    $('help').close();
+    useText(text);
+  });
+  const li = element('li');
+  li.append(button);
+  return li;
+}));
+
+// Cambiando categoria il tipo segue: "Entrate" è un'entrata, il resto una spesa.
+$('edit-category').addEventListener('change', () => {
+  const category = $('edit-category').value;
+  if (category === 'Entrate') $('edit-kind').value = 'income';
+  else if (previousCategory === 'Entrate') $('edit-kind').value = 'expense';
+  previousCategory = category;
+});
+$('detail-form').addEventListener('submit', (event) => {
+  event.preventDefault();
+  saveDetail().catch((error) => {
+    console.error(error);
+    $('edit-error').textContent = 'Errore: modifica non salvata.';
+  });
+});
+
 $('filter-clear').addEventListener('click', () => {
   state.category = null;
   state.day = null;

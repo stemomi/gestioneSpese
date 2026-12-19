@@ -1,11 +1,12 @@
 // Service worker: l'app funziona offline e si aggiorna quando cambia la versione.
 
 // VERSION, FILES_HASH e FILES li scrive "npm run versione": non modificarli a mano.
-const VERSION = 1;
-const FILES_HASH = 'd7b153c8bd76cade';
+const VERSION = 3;
+const FILES_HASH = 'b405c5756b84083b';
 const FILES = [
   './app.js',
   './backup.js',
+  './chart.js',
   './db.js',
   './icons/favicon.svg',
   './icons/icon-192.png',

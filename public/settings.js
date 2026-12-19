@@ -164,6 +164,31 @@ async function refresh() {
     ? 'Dati protetti dalla pulizia automatica: sì'
     : 'Dati protetti dalla pulizia automatica: no. Fai spesso il backup.';
   showVersion();
+  await showLearned();
+}
+
+async function showLearned() {
+  const rules = Object.entries(await db.getSetting('learned') ?? {})
+    .sort(([a], [b]) => a.localeCompare(b, 'it'));
+  $('learned-empty').hidden = rules.length > 0;
+  $('learned').replaceChildren(...rules.map(([description, category]) => {
+    const text = document.createElement('span');
+    text.textContent = `${description} → ${category}`;
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = 'Elimina';
+    button.setAttribute('aria-label', `Elimina la regola per ${description}`);
+    button.addEventListener('click', guard(async () => {
+      const current = await db.getSetting('learned') ?? {};
+      delete current[description];
+      await db.setSetting('learned', current);
+      await showLearned();
+      onChange();
+    }));
+    const li = document.createElement('li');
+    li.append(text, button);
+    return li;
+  }));
 }
 
 // La versione è quella del service worker che sta servendo l'app.

@@ -9,6 +9,16 @@
   --on-accent: #ffffff;
   --income: #1b6b43;
   --danger: #a62b22;
+
+  /* Un colore per categoria: verificati per chi non distingue bene i colori. */
+  --cat-spesa: #257de0;
+  --cat-ristoranti: #f47230;
+  --cat-trasporti: #00b894;
+  --cat-casa: #f2a600;
+  --cat-salute: #ee7fac;
+  --cat-svago: #008a17;
+  --cat-shopping: #6a4ce2;
+  --cat-altro: #8a8c85;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -22,6 +32,13 @@
     --on-accent: #08301d;
     --income: #7fd6a9;
     --danger: #ff9b90;
+    --cat-spesa: #338ced;
+    --cat-ristoranti: #e76624;
+    --cat-trasporti: #00a888;
+    --cat-casa: #d28e05;
+    --cat-salute: #e24d8b;
+    --cat-svago: #0aac23;
+    --cat-shopping: #9887ef;
   }
 }
 
@@ -55,17 +72,17 @@ button { cursor: pointer; padding: 0 14px; }
 }
 
 .month {
-  gap: 8px;
+  gap: 4px;
   display: flex;
   align-items: center;
   justify-content: space-between;
   padding-top: max(10px, env(safe-area-inset-top));
 }
-.month h1 { flex: 1; text-align: center; margin: 0; font-size: 1.2rem; text-transform: capitalize; }
-.icon { min-width: 44px; font-size: 1.5rem; }
+.month h1 { flex: 1; text-align: center; margin: 0; font-size: 1.05rem; text-transform: capitalize; white-space: nowrap; }
+.icon { flex: none; width: 44px; padding: 0; font-size: 1.4rem; }
 
 /* Lascia spazio alla barra fissa in basso. */
-main { padding-bottom: calc(190px + env(safe-area-inset-bottom)); }
+main { padding-bottom: calc(240px + env(safe-area-inset-bottom)); }
 
 .totals { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 12px 0; }
 .totals div { background: var(--card); border-radius: 12px; padding: 10px 8px; text-align: center; }
@@ -76,7 +93,7 @@ main { padding-bottom: calc(190px + env(safe-area-inset-bottom)); }
 
 ul { list-style: none; margin: 0; padding: 0; }
 
-.categories button, .item {
+.item {
   display: grid;
   grid-template-columns: 1fr auto;
   align-items: center;
@@ -86,10 +103,59 @@ ul { list-style: none; margin: 0; padding: 0; }
   text-align: left;
   font-variant-numeric: tabular-nums;
 }
-.categories button { padding: 8px 12px; margin-bottom: 4px; }
+
+.donut { display: block; width: min(220px, 60vw); margin: 4px auto 12px; }
+.slice { fill: none; stroke-width: 30; cursor: pointer; }
+.slice.dimmed { opacity: 0.3; }
+.donut text { text-anchor: middle; font-variant-numeric: tabular-nums; }
+.donut-label { fill: var(--muted); font-size: 14px; }
+.donut-value { fill: var(--text); font-size: 18px; font-weight: 700; }
+
+.categories button {
+  display: grid;
+  grid-template-columns: 12px 1fr auto 6.5em;
+  align-items: center;
+  column-gap: 10px;
+  width: 100%;
+  margin-bottom: 4px;
+  padding: 0 12px;
+  border: 0;
+  text-align: left;
+  font-variant-numeric: tabular-nums;
+}
+.categories button span:last-child { text-align: right; }
 .categories button[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--accent); }
-.bar { grid-column: 1 / -1; height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; }
-.bar span { display: block; height: 100%; background: var(--accent); }
+.share { color: var(--muted); font-size: 0.85rem; }
+.swatch { width: 12px; height: 12px; border-radius: 3px; }
+.cat-Spesa { --series: var(--cat-spesa); }
+.cat-Ristoranti { --series: var(--cat-ristoranti); }
+.cat-Trasporti { --series: var(--cat-trasporti); }
+.cat-Casa { --series: var(--cat-casa); }
+.cat-Salute { --series: var(--cat-salute); }
+.cat-Svago { --series: var(--cat-svago); }
+.cat-Shopping { --series: var(--cat-shopping); }
+.cat-Altro { --series: var(--cat-altro); }
+.swatch { background: var(--series); }
+.slice { stroke: var(--series); }
+
+.search { display: flex; gap: 8px; margin-top: 12px; }
+.search input { flex: 1; min-width: 0; padding: 0 14px; }
+.search-total { margin: 8px 4px 0; font-weight: 600; }
+
+.suggestions { display: flex; gap: 8px; overflow-x: auto; margin-bottom: 8px; padding: 2px; }
+.suggestions button { flex: none; max-width: 70%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.fields { display: grid; gap: 10px; }
+.fields label { display: grid; gap: 2px; color: var(--muted); font-size: 0.85rem; }
+.fields input, .fields select { width: 100%; min-width: 0; padding: 0 12px; color: var(--text); font-size: 1rem; background: var(--bg); }
+.fields p { margin: 0; }
+.fields p:empty { display: none; }
+.primary { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+
+.examples button { display: grid; width: 100%; margin-bottom: 4px; padding: 6px 12px; text-align: left; }
+.examples small { color: var(--muted); }
+.learned li { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 4px; }
+.learned span { overflow-wrap: anywhere; }
 
 .filter { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 12px; }
 .empty { color: var(--muted); text-align: center; margin-top: 32px; }
