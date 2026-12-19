@@ -44,6 +44,7 @@ _(Scelte prese durante lo sviluppo non coperte dal piano, con data e motivo.)_
 - **Categoria:** precedenza `#tag`, poi categoria imparata, poi parole chiave. Vince la prima parola riconosciuta e, per quella, la chiave più lunga.
 - **Entrate:** una voce in categoria `Entrate` ha sempre `kind: "income"`, anche senza `+`.
 - **Comandi:** `tutto` è `{ command: 'filter', category: null }`; `oggi` / `ieri` sono `{ command: 'day', offset: 0 | -1 }`.
+- **Categorie:** si modificano solo nel codice (`CATEGORIES` e `KEYWORDS` in `parser.js`), non dall’app sul telefono.
 
 ## Problemi aperti
 
