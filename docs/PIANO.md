@@ -186,7 +186,7 @@ Dopo ogni azione compare una risposta breve, per esempio "Salvato: 12,50 € · 
 ## 9. PWA, offline e aggiornamenti
 
 - **`manifest.webmanifest`:**
-  - `display: "standalone"`, `start_url: "/"`, `lang: "it"`, `theme_color`;
+  - `display: "standalone"`, `start_url: "./"`, `lang: "it"`, `theme_color`;
   - icone 192, 512 e maskable.
 - **Service worker:**
   - pre-carica tutti i file dell'app con una cache che ha la versione nel nome (`spese-v1`, `spese-v2`…);
