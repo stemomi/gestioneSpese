@@ -1,13 +1,13 @@
 # Stato del progetto
 
-**Fase attuale:** piano completato; della Fase 4 resta da confermare l’installazione sul telefono.
+**Fase attuale:** tutte le fasi del piano sono completate.
 
 | Fase | Stato | Completata il |
 |---|---|---|
 | 1 Fondamenta | ✅ fatta | 19/12/2026 |
 | 2 App base | ✅ fatta | 19/12/2026 |
 | 3 Backup | ✅ fatta | 19/12/2026 |
-| 4 PWA online | 🟡 in corso | |
+| 4 PWA online | ✅ fatta | 19/12/2026 |
 | 5 Comfort | ✅ fatta | 19/12/2026 |
 | 6 Budget e ricorrenti | ✅ fatta | 19/12/2026 |
 
@@ -55,7 +55,7 @@ Verifiche (19/12/2026):
 - [x] Aggiornamento: banner, "Aggiorna", nuova versione e dati conservati
 - [x] 100 test su 100
 - [x] Pubblicata su https://stemomi.github.io/gestioneSpese/ : Action verde, app installabile e funzionante senza rete
-- [ ] Telefono: installazione e schermo intero da confermare (l’app è stata provata, ma non ancora installata)
+- [x] Telefono: app installata; prove confermate dall’utente
 
 ## Decisioni
 
