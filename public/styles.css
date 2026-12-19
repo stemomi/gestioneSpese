@@ -22,6 +22,11 @@
   --cat-svago: #008a17;
   --cat-shopping: #6a4ce2;
   --cat-altro: #8a8c85;
+  --cat-entrate: #008a17;
+
+  --hero-from: #238a62;
+  --hero-to: #12503a;
+  --shadow: 0 1px 2px rgb(20 40 30 / 0.06), 0 4px 14px rgb(20 40 30 / 0.07);
 }
 
 @media (prefers-color-scheme: dark) {
@@ -158,6 +163,7 @@ summary { min-height: 44px; padding-top: 10px; font-weight: 600; cursor: pointer
 .cat-Svago { --series: var(--cat-svago); }
 .cat-Shopping { --series: var(--cat-shopping); }
 .cat-Altro { --series: var(--cat-altro); }
+.cat-Entrate { --series: var(--cat-entrate); }
 .swatch { background: var(--series); }
 .slice { stroke: var(--series); }
 
@@ -254,3 +260,36 @@ li:only-child .item { border-radius: 10px; }
 .muted { color: var(--muted); font-size: 0.85rem; }
 .actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; }
 .danger { color: var(--danger); border-color: var(--danger); }
+
+/* --- Aspetto -------------------------------------------------------------- */
+
+.glyph { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; vertical-align: middle; }
+.icon { border-color: transparent; border-radius: 50%; background: transparent; }
+.month h1 { font-size: 1.1rem; }
+
+/* Le spese in evidenza, entrate e saldo sotto. */
+.totals { grid-template-columns: 1fr 1fr; gap: 10px; }
+.totals div { border-radius: 16px; padding: 12px; box-shadow: var(--shadow); }
+.totals div:first-child { grid-column: 1 / -1; padding: 18px 12px; background: linear-gradient(135deg, var(--hero-from), var(--hero-to)); color: #fff; }
+.totals div:first-child dt, .totals div:first-child .compare { color: rgb(255 255 255 / 0.88); }
+.totals div:first-child dd:first-of-type { font-size: 2.1rem; line-height: 1.2; }
+.totals dd { font-size: 1.15rem; }
+.totals .compare { font-size: 0.85rem; }
+
+.categories button, .item, .reminder { box-shadow: var(--shadow); }
+.categories button { border-radius: 14px; margin-bottom: 6px; }
+#list ul { border-radius: 16px; overflow: hidden; box-shadow: var(--shadow); }
+#list .item, #list li .item { border-radius: 0; box-shadow: none; }
+.item { grid-template-columns: 40px 1fr auto; min-height: 60px; }
+.item .avatar { grid-column: 1; grid-row: 1 / span 2; }
+.item .description { grid-column: 2; font-weight: 500; }
+.item small { grid-column: 2; }
+.item .amount { grid-column: 3; }
+.avatar { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: color-mix(in srgb, var(--series) 20%, transparent); font-size: 1.2rem; }
+
+.composer { box-shadow: 0 -6px 18px rgb(20 40 30 / 0.08); border-top-color: transparent; }
+.composer input { border-radius: 999px; min-height: 48px; }
+.send { min-width: 48px; width: 48px; min-height: 48px; padding: 0; border-radius: 50%; }
+.toast { border-radius: 16px; box-shadow: 0 8px 24px rgb(0 0 0 / 0.25); }
+.empty img { opacity: 0.9; }
+.sheet { border-radius: 22px 22px 0 0; }

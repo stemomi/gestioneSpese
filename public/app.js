@@ -55,6 +55,18 @@ function element(tag, className, text) {
   return node;
 }
 
+const CATEGORY_ICONS = {
+  Spesa: '🛒', Ristoranti: '🍽️', Trasporti: '🚗', Casa: '🏠', Salute: '💊',
+  Svago: '🎬', Shopping: '🛍️', Entrate: '💰', Altro: '📦',
+};
+
+// Il disegno della categoria è solo decorativo: il nome è scritto accanto.
+function avatar(category) {
+  const node = element('span', `avatar cat-${category}`, CATEGORY_ICONS[category]);
+  node.setAttribute('aria-hidden', 'true');
+  return node;
+}
+
 const signedAmount = (e) => (e.kind === 'income' ? '+' : '') + money.format(e.amount);
 
 // --- Riepilogo e lista -------------------------------------------------------
@@ -208,7 +220,7 @@ function renderFilter(visible) {
 
 function renderList(items, emptyMessage) {
   $('empty').hidden = items.length > 0;
-  $('empty').textContent = emptyMessage;
+  $('empty-text').textContent = emptyMessage;
 
   $('list').replaceChildren(...groupByDay(items).map(({ day, items: entries }) => {
     const section = element('section');
@@ -217,6 +229,7 @@ function renderList(items, emptyMessage) {
       const button = element('button', 'item');
       button.type = 'button';
       button.append(
+        avatar(entry.category),
         element('span', 'description', entry.description || entry.category),
         element('small', '', entry.category),
         element('span', entry.kind === 'income' ? 'amount income' : 'amount', signedAmount(entry)),
