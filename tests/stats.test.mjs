@@ -92,3 +92,8 @@ test('nessun suggerimento', () => {
   const items = [used('pizza'), used('24 ore')];
   for (const text of ['', '12', '12 ', '12 pizza', '12 xyz']) assert.deepEqual(suggest(text, items), [], text);
 });
+
+test('la ricerca guarda anche le note', () => {
+  const items = [{ ...used('pizza'), note: 'con Marco' }, used('pane')];
+  assert.deepEqual(searchExpenses(items, 'marco'), [items[0]]);
+});

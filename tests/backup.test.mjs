@@ -30,7 +30,7 @@ test('andata e ritorno: dati identici', () => {
   const file = roundTrip(buildBackup(expenses, settings, NOW));
 
   assert.equal(file.app, 'spiccioli');
-  assert.equal(file.schema, 1);
+  assert.equal(file.schema, 2);
   assert.equal(file.exported_at, NOW.toISOString());
   assert.deepEqual(file.expenses, expenses);
   assert.deepEqual(file.settings, { learned: { pizza: 'Svago' } });
@@ -54,7 +54,7 @@ test('file di un’altra app rifiutato', () => {
 });
 
 test('schema futuro rifiutato con un messaggio chiaro', () => {
-  const result = validateBackup({ ...buildBackup([], {}, NOW), schema: 2 });
+  const result = validateBackup({ ...buildBackup([], {}, NOW), schema: 3 });
   assert.equal(result.ok, false);
   assert.match(result.errors[0], /versione più nuova/);
 });
@@ -155,6 +155,7 @@ test('fogli Excel: riepilogo più uno per anno, con importi numerici', () => {
   const [date, type, category, description, amount] = sheets[1].rows[1];
   assert.deepEqual(date, { t: 'n', v: 46022, z: 'dd/mm/yyyy' });
   assert.deepEqual([type, category, description], ['Spesa', 'Casa', 'pizza']);
+  assert.equal(sheets[1].rows[1][5], '');
   assert.equal(amount.t, 'n');
 });
 
@@ -163,4 +164,19 @@ test('nomi dei file', () => {
     json: 'spese-backup-2026-01-05.json',
     excel: 'spiccioli-2026-01-05.xlsx',
   });
+});
+
+test('nota facoltativa: resta nel backup, e i backup senza nota restano validi', () => {
+  const expenses = [voce('a', { note: 'cena con Marco' }), voce('b')];
+  const file = roundTrip(buildBackup(expenses, {}, NOW));
+  assert.equal(validateBackup(file).ok, true);
+  assert.deepEqual(file.expenses, expenses);
+  assert.equal(validateBackup({ ...file, schema: 1, expenses: [voce('b')] }).ok, true);
+  assert.equal(buildSheets(expenses)[1].rows.some((row) => row[5] === 'cena con Marco'), true);
+});
+
+test('nota non valida rifiutata', () => {
+  for (const note of [7, null, 'a'.repeat(501)]) {
+    assert.equal(validateBackup(buildBackup([voce('a', { note })], {}, NOW)).ok, false, String(note));
+  }
 });

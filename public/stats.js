@@ -59,10 +59,11 @@ export function shiftDay(day, offset) {
   return isoDate(new Date(year, month - 1, number + offset));
 }
 
-/** Voci la cui descrizione contiene il testo, senza distinguere maiuscole e accenti. */
+/** Voci la cui descrizione o nota contiene il testo, senza distinguere maiuscole e accenti. */
 export function searchExpenses(expenses, query) {
   const needle = normalize(query);
-  return needle ? expenses.filter((e) => normalize(e.description).includes(needle)) : [];
+  return needle ? expenses.filter((e) =>
+    [e.description, e.note ?? ''].some((text) => normalize(text).includes(needle))) : [];
 }
 
 // Le descrizioni già usate, dalla più frequente; a parità, la più recente.

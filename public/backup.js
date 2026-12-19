@@ -4,7 +4,8 @@ import { monthSummary, groupByDay } from './stats.js';
 import { isValidRule, mergeRules } from './recurring.js';
 
 export const APP = 'spiccioli';
-export const SCHEMA = 1;
+// 2: le voci possono avere una nota facoltativa. I backup di schema 1 restano validi.
+export const SCHEMA = 2;
 export const MAX_FILE_SIZE = 20 * 1024 * 1024;
 
 // Impostazioni che valgono solo per questo telefono: non entrano nel backup.
@@ -12,6 +13,7 @@ export const LOCAL_SETTINGS = ['reminderHiddenUntil'];
 
 const MAX_AMOUNT = 1_000_000_000;
 const MAX_DESCRIPTION = 200;
+export const MAX_NOTE = 500;
 const MAX_ERRORS = 10;
 const DAY_MS = 24 * 60 * 60 * 1000;
 const REMINDER_DAYS = 7;
@@ -43,7 +45,7 @@ const isTimestamp = (value) => typeof value === 'string'
 // Il primo problema di una voce, oppure null.
 function expenseProblem(item) {
   if (!isObject(item)) return 'non è una voce';
-  const { id, amount, kind, category, description, spent_on, created_at, updated_at } = item;
+  const { id, amount, kind, category, description, note = '', spent_on, created_at, updated_at } = item;
   if (typeof id !== 'string' || !id) return 'manca l’id';
   if (typeof amount !== 'number' || !(amount > 0) || amount > MAX_AMOUNT
     || Math.abs(amount * 100 - Math.round(amount * 100)) > 1e-4) return 'importo non valido';
@@ -52,6 +54,7 @@ function expenseProblem(item) {
   if (typeof description !== 'string' || Array.from(description).length > MAX_DESCRIPTION) {
     return 'descrizione non valida';
   }
+  if (typeof note !== 'string' || Array.from(note).length > MAX_NOTE) return 'nota non valida';
   if (!isDay(spent_on)) return 'data non valida';
   if (!isTimestamp(created_at) || !isTimestamp(updated_at)) return 'data di inserimento non valida';
   return null;
@@ -177,13 +180,14 @@ export function buildSheets(expenses) {
     ...[...years].map(([year, items]) => ({
       name: year,
       rows: [
-        ['Data', 'Tipo', 'Categoria', 'Descrizione', 'Importo'],
+        ['Data', 'Tipo', 'Categoria', 'Descrizione', 'Importo', 'Nota'],
         ...items.map((e) => [
           dateCell(e.spent_on),
           e.kind === 'income' ? 'Entrata' : 'Spesa',
           e.category,
           e.description,
           moneyCell(e.amount),
+          e.note ?? '',
         ]),
       ],
     })),

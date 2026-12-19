@@ -170,7 +170,7 @@ Dopo ogni azione compare una risposta breve, per esempio "Salvato: 12,50 € · 
 
 - **Backup completo (JSON):**
   - nome file `spese-backup-AAAA-MM-GG.json`;
-  - contiene `{ app: "spiccioli", schema: 1, exported_at, expenses: [...], settings: {...} }`.
+  - contiene `{ app: "spiccioli", schema: 2, exported_at, expenses: [...], settings: {...} }`.
 - **Excel (.xlsx):** solo per consultare i dati. Ha un foglio per anno e un foglio "Riepilogo" con i totali per mese e categoria.
 - **Condivisione:**
   - con `navigator.share({ files: [...] })` si apre il menu Condividi di Android, da cui scelgo Google Drive, Gmail o altro;

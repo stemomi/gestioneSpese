@@ -108,6 +108,8 @@ _(Scelte prese durante lo sviluppo non coperte dal piano, con data e motivo.)_
 
 19/12/2026 – dopo la Fase 6:
 
+- **Nota facoltativa** sulle voci (richiesta dall’utente): campo `note`, massimo 500 caratteri, cercato anche da `cerca`. Il backup passa a `schema: 2`; i file di schema 1 si importano ancora.
+
 - **Prezzo nell’anteprima:** l’importo si può correggere prima di inviare; se la frase non ha numeri (`caffè`), si scrive lì. Riscrivendo la frase vale di nuovo il suo numero.
 
 19/12/2026 – Fase 6:

@@ -15,6 +15,7 @@ const $ = (id) => document.getElementById(id);
 const input = $('entry');
 const categorySelect = $('preview-category');
 const amountInput = $('preview-amount');
+const noteInput = $('preview-note');
 
 // useGrouping: senza, in italiano 1500 resta "1500,00 €" invece di "1.500,00 €".
 const money = new Intl.NumberFormat('it-IT', { style: 'currency', currency: 'EUR', useGrouping: 'always' });
@@ -37,6 +38,9 @@ const state = {
   chosenAmount: null, // prezzo scritto a mano nell'anteprima (testo)
   query: null, // testo cercato; null se la ricerca è chiusa
 };
+
+// Il campo della nota compare solo se richiesto, per non allargare la barra.
+let noteOpen = false;
 
 // Copie in memoria, aggiornate a ogni disegno: servono mentre si scrive.
 let history = [];
@@ -236,6 +240,7 @@ function renderList(items, emptyMessage) {
         element('small', '', entry.category),
         element('span', entry.kind === 'income' ? 'amount income' : 'amount', signedAmount(entry)),
       );
+      if (entry.note) button.append(element('small', 'note', `📝 ${entry.note}`));
       button.addEventListener('click', () => openDetail(entry));
       const li = element('li');
       li.append(button);
@@ -306,6 +311,7 @@ function openDetail(entry) {
   previousCategory = entry.category;
   $('edit-description').value = entry.description;
   $('edit-date').value = entry.spent_on;
+  $('edit-note').value = entry.note ?? '';
   $('edit-error').textContent = '';
   $('detail').showModal();
 }
@@ -337,6 +343,9 @@ async function saveDetail() {
     spent_on: date,
     updated_at: new Date().toISOString(),
   };
+  const note = $('edit-note').value.trim();
+  if (note) changed.note = note;
+  else delete changed.note;
   const alert = budgetAlert(budgets, history, changed);
   await db.updateExpense(changed);
   if (changed.category !== detailEntry.category) await remember(changed.description, changed.category);
@@ -377,6 +386,8 @@ function useText(text) {
 function resetChoice() {
   state.chosenCategory = null;
   state.chosenAmount = null;
+  noteInput.value = '';
+  noteOpen = false;
 }
 
 /**
@@ -414,6 +425,8 @@ function updatePreview() {
   $('preview-price').hidden = !valid;
   categorySelect.hidden = !valid;
   $('preview-after').textContent = '';
+  noteInput.hidden = !valid || !noteOpen;
+  $('preview-note-add').hidden = !valid || noteOpen;
 
   if (command) {
     $('preview-before').textContent = 'Comando: premi invio';
@@ -444,12 +457,13 @@ function renderSuggestions(text) {
 }
 
 async function save(entry) {
+  const note = noteInput.value.trim();
   // Se la categoria è stata corretta a mano, si ricorda per la prossima volta.
   if (state.chosenCategory && state.chosenCategory !== parseEntry(input.value, today(), learned).category) {
     await remember(entry.description, state.chosenCategory);
   }
   const now = new Date().toISOString();
-  const saved = { id: crypto.randomUUID(), ...entry, created_at: now, updated_at: now };
+  const saved = { id: crypto.randomUUID(), ...entry, ...(note && { note }), created_at: now, updated_at: now };
   const alert = budgetAlert(budgets, history, saved);
   await db.addExpense(saved);
 
@@ -561,11 +575,19 @@ amountInput.addEventListener('input', () => {
   state.chosenAmount = amountInput.value;
   updatePreview();
 });
-amountInput.addEventListener('keydown', async (event) => {
-  if (event.key !== 'Enter') return;
-  event.preventDefault();
-  await submit();
-  if (!input.value) input.focus();
+// Invio dal prezzo o dalla nota salva la voce, come dalla barra.
+for (const field of [amountInput, noteInput]) {
+  field.addEventListener('keydown', async (event) => {
+    if (event.key !== 'Enter') return;
+    event.preventDefault();
+    await submit();
+    if (!input.value) input.focus();
+  });
+}
+$('preview-note-add').addEventListener('click', () => {
+  noteOpen = true;
+  updatePreview();
+  noteInput.focus();
 });
 $('entry-form').addEventListener('submit', (event) => {
   event.preventDefault();

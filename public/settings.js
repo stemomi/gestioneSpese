@@ -93,7 +93,7 @@ async function exportExcel() {
   const book = XLSX.utils.book_new();
   for (const { name, rows } of buildSheets(expenses)) {
     const sheet = XLSX.utils.aoa_to_sheet(rows);
-    sheet['!cols'] = rows[0].map((title) => ({ wch: title === 'Descrizione' ? 40 : 13 }));
+    sheet['!cols'] = rows[0].map((title) => ({ wch: title === 'Descrizione' || title === 'Nota' ? 40 : 13 }));
     XLSX.utils.book_append_sheet(book, sheet, name);
   }
   const name = fileNames().excel;

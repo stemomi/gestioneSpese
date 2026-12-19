@@ -37,7 +37,7 @@
 
     <div id="search" class="search" role="search" hidden>
       <input id="search-input" type="search" enterkeyhint="search" autocomplete="off" maxlength="200"
-        placeholder="Cerca nelle descrizioni" aria-label="Cerca nelle descrizioni di tutti i mesi">
+        placeholder="Cerca in descrizioni e note" aria-label="Cerca in descrizioni e note di tutti i mesi">
       <button type="button" id="search-close">Chiudi</button>
     </div>
     <p id="search-total" class="search-total" role="status" hidden></p>
@@ -79,6 +79,9 @@
       </label>
       <select id="preview-category" aria-label="Categoria"></select>
       <span id="preview-after"></span>
+      <button type="button" id="preview-note-add">+ Nota</button>
+      <input id="preview-note" type="text" enterkeyhint="send" autocomplete="off" maxlength="500"
+        placeholder="Nota (facoltativa)" aria-label="Nota">
     </div>
     <form id="entry-form">
       <input id="entry" type="text" enterkeyhint="send" autocomplete="off" maxlength="300"
@@ -100,6 +103,7 @@
       <label>Categoria<select id="edit-category"></select></label>
       <label>Descrizione<input id="edit-description" type="text" maxlength="200" autocomplete="off"></label>
       <label>Data<input id="edit-date" type="date" required></label>
+      <label>Nota<textarea id="edit-note" rows="3" maxlength="500" placeholder="facoltativa"></textarea></label>
       <p id="edit-error" class="negative" role="alert"></p>
       <div class="actions">
         <button type="button" id="detail-delete" class="danger">Elimina</button>

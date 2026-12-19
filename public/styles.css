@@ -211,6 +211,9 @@ li:only-child .item { border-radius: 10px; }
 .send { min-width: 52px; background: var(--accent); color: var(--on-accent); border: 0; }
 .preview { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-bottom: 8px; }
 .preview select { padding: 0 8px; }
+.preview > input { flex-basis: 100%; min-width: 0; padding: 0 14px; }
+.fields textarea { width: 100%; padding: 8px 12px; font: inherit; font-size: 1rem; color: var(--text); background: var(--bg); border: 1px solid var(--line); border-radius: 10px; resize: vertical; }
+.item small.note { grid-column: 2 / -1; overflow-wrap: anywhere; white-space: pre-line; }
 .price { display: flex; align-items: center; gap: 4px; }
 .price input { width: 6.5em; padding: 0 8px; text-align: right; }
 
