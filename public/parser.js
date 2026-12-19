@@ -47,10 +47,14 @@ const MAX_AMOUNT = 1_000_000_000;
 const AMOUNT_RE = /^(\+)?€?(\+)?(\d{1,3}(?:\.\d{3})+(?:,\d{1,2})?|\d+(?:[.,]\d{1,2})?)€?$/;
 const THOUSANDS_RE = /^\d{1,3}(?:\.\d{3})+(?:,\d{1,2})?$/;
 
+const toNumber = (number) => Number(THOUSANDS_RE.test(number)
+  ? number.replace(/\./g, '').replace(',', '.')
+  : number.replace(',', '.'));
+
 const DAY_WORDS = { oggi: 0, ieri: -1, altroieri: -2 };
 
-// Minuscolo, senza accenti e con spazi singoli.
-function normalize(text) {
+/** Minuscolo, senza accenti e con spazi singoli. */
+export function normalize(text) {
   return String(text)
     .normalize('NFD')
     .replace(/\p{M}/gu, '')
@@ -66,6 +70,14 @@ export function isoDate(date) {
   const m = String(date.getMonth() + 1).padStart(2, '0');
   const d = String(date.getDate()).padStart(2, '0');
   return `${y}-${m}-${d}`;
+}
+
+/** Un importo scritto da solo (12,50 · 1.234,56 · € 12), oppure null se non è valido. */
+export function parseAmount(text) {
+  const match = String(text).replace(/\s+/g, '').match(AMOUNT_RE);
+  if (!match) return null;
+  const amount = toNumber(match[3]);
+  return amount > 0 && amount <= MAX_AMOUNT ? amount : null;
 }
 
 // today può essere una Date oppure una stringa YYYY-MM-DD.
@@ -127,6 +139,16 @@ function categoryFromLearned(description, learned) {
   return found && CATEGORIES.includes(found[1]) ? found[1] : null;
 }
 
+/**
+ * Nuove regole imparate dopo una correzione: descrizione normalizzata → categoria.
+ * Senza descrizione o con una categoria sconosciuta non cambia niente.
+ */
+export function learnCategory(learned, description, category) {
+  const key = normalize(description);
+  if (!key || !CATEGORIES.includes(category)) return learned;
+  return { ...learned, [key]: category };
+}
+
 // Vince la prima parola riconosciuta; per quella parola, la chiave più lunga
 // (così "tramezzino" non finisce in Trasporti per via di "tram").
 function categoryFromKeywords(description) {
@@ -181,9 +203,7 @@ export function parseEntry(text, today, learned = {}) {
       const match = clean.match(AMOUNT_RE);
       if (match) {
         const [, plusBefore, plusAfter, number] = match;
-        amount = Number(THOUSANDS_RE.test(number)
-          ? number.replace(/\./g, '').replace(',', '.')
-          : number.replace(',', '.'));
+        amount = toNumber(number);
         income = Boolean(plusBefore || plusAfter);
         // "+ 12", "€ 12", "12 €", "12 euro": i simboli staccati fanno parte dell'importo.
         while (['+', '€'].includes(rest.at(-1))) {

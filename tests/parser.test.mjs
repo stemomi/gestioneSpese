@@ -1,6 +1,8 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { CATEGORIES, KEYWORDS, parseEntry, parseCommand, isoDate } from '../public/parser.js';
+import {
+  CATEGORIES, KEYWORDS, parseEntry, parseCommand, parseAmount, learnCategory, isoDate,
+} from '../public/parser.js';
 
 const TODAY = '2026-12-19';
 const parse = (text, today = TODAY, learned) => parseEntry(text, today, learned);
@@ -207,5 +209,29 @@ describe('comandi', () => {
     for (const text of ['12 pizza', 'ieri 60 benzina', '+1500 stipendio', 'pizza', 'cerca', '', 'constructor']) {
       assert.equal(parseCommand(text), null, text);
     }
+  });
+});
+
+describe('categorie imparate', () => {
+  test('una correzione vale dalla volta dopo, anche con maiuscole e accenti diversi', () => {
+    const learned = learnCategory({}, 'Caffè  Roma', 'Svago');
+    assert.deepEqual(learned, { 'caffe roma': 'Svago' });
+    assert.equal(parse('3 CAFFE ROMA', TODAY, learned).category, 'Svago');
+  });
+
+  test('la nuova correzione sostituisce la vecchia', () => {
+    const learned = learnCategory({ pizza: 'Svago' }, 'pizza', 'Spesa');
+    assert.deepEqual(learned, { pizza: 'Spesa' });
+  });
+
+  test('senza descrizione o con categoria sconosciuta non si impara', () => {
+    assert.deepEqual(learnCategory({}, '  ', 'Spesa'), {});
+    assert.deepEqual(learnCategory({}, 'pizza', 'Boh'), {});
+  });
+
+  test('parseAmount accetta solo un importo', () => {
+    assert.equal(parseAmount('1.234,56'), 1234.56);
+    assert.equal(parseAmount(' € 12 '), 12);
+    for (const text of ['', '0', '-3', '12 pizza', '1,234']) assert.equal(parseAmount(text), null, text);
   });
 });

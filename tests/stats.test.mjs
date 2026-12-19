@@ -1,6 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { monthSummary, groupByDay, shiftMonth, shiftDay } from '../public/stats.js';
+import {
+  monthSummary, groupByDay, shiftMonth, shiftDay, searchExpenses, suggest,
+} from '../public/stats.js';
 
 const spesa = (amount, category = 'Altro', extra = {}) => ({ amount, kind: 'expense', category, ...extra });
 const entrata = (amount, category = 'Entrate') => ({ amount, kind: 'income', category });
@@ -58,4 +60,35 @@ test('cambio d’anno nei mesi e nei giorni', () => {
   assert.equal(shiftMonth('2026-12', 1), '2027-01');
   assert.equal(shiftMonth('2027-01', -1), '2026-12');
   assert.equal(shiftDay('2027-01-01', -1), '2026-12-31');
+});
+
+const used = (description, created_at = '2026-01-01') => ({ description, created_at });
+
+test('ricerca senza distinzione di maiuscole e accenti', () => {
+  const items = [used('Amazon libri'), used('caffè'), used('pizza'), used('')];
+  assert.deepEqual(searchExpenses(items, 'AMAZON'), [items[0]]);
+  assert.deepEqual(searchExpenses(items, 'caffe'), [items[1]]);
+  assert.deepEqual(searchExpenses(items, 'zz'), [items[2]]);
+  assert.deepEqual(searchExpenses(items, '  '), []);
+});
+
+test('suggerimenti: le 3 descrizioni più usate che iniziano con il testo', () => {
+  const items = [
+    used('pizza'), used('pizza'), used('pizza'), used('pane'), used('pane'),
+    used('parcheggio', '2026-03-01'), used('palestra', '2026-02-01'),
+  ];
+  assert.deepEqual(suggest('12 p', items).map((s) => s.description), ['pizza', 'pane', 'parcheggio']);
+  assert.deepEqual(suggest('12 piz', items), [{ description: 'pizza', text: '12 pizza' }]);
+  assert.deepEqual(suggest('ieri 8 PAL', items), [{ description: 'palestra', text: 'ieri 8 palestra' }]);
+});
+
+test('suggerimenti su più parole', () => {
+  const items = [used('Pizza da Mario')];
+  assert.equal(suggest('15 pizza da', items)[0].text, '15 Pizza da Mario');
+  assert.equal(suggest('15 pizza ', items)[0].text, '15 Pizza da Mario');
+});
+
+test('nessun suggerimento', () => {
+  const items = [used('pizza'), used('24 ore')];
+  for (const text of ['', '12', '12 ', '12 pizza', '12 xyz']) assert.deepEqual(suggest(text, items), [], text);
 });
