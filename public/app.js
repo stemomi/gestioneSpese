@@ -1,6 +1,8 @@
 // Interfaccia e stato. Il testo dell'utente entra nel DOM solo tramite textContent.
 import { CATEGORIES, parseEntry, parseCommand, isoDate } from './parser.js';
 import { monthSummary, groupByDay, shiftMonth, shiftDay } from './stats.js';
+import { backupReminder } from './backup.js';
+import { initSettings, openSettings, backupNow } from './settings.js';
 import * as db from './db.js';
 
 const $ = (id) => document.getElementById(id);
@@ -65,6 +67,21 @@ async function render() {
     (!state.category || e.category === state.category) && (!state.day || e.spent_on === state.day));
   renderFilter(visible);
   renderList(visible);
+  await renderReminder(current);
+}
+
+async function renderReminder(current) {
+  const reminder = backupReminder({
+    expenses: await db.allExpenses(),
+    lastBackupAt: await db.getSetting('lastBackupAt'),
+    hiddenUntil: await db.getSetting('reminderHiddenUntil'),
+  });
+  if (current !== renderCount) return;
+  $('reminder').hidden = !reminder;
+  if (!reminder) return;
+  $('reminder-text').textContent = reminder.days === null
+    ? 'Non hai ancora fatto un backup.'
+    : `Ultimo backup ${reminder.days} giorni fa.`;
 }
 
 function renderCategories(rows) {
@@ -247,6 +264,10 @@ async function execute(command) {
       input.blur();
       $('help').showModal();
       return;
+    case 'backup':
+      input.blur();
+      await openSettings();
+      return;
     default:
       toast('Disponibile presto.');
       return;
@@ -314,6 +335,15 @@ $('filter-clear').addEventListener('click', () => {
   state.category = null;
   state.day = null;
   render();
+});
+
+initSettings({ onChange: () => render().catch(onFailure) });
+$('open-settings').addEventListener('click', () => openSettings().catch(onFailure));
+$('reminder-backup').addEventListener('click', () =>
+  openSettings().then(backupNow).catch(onFailure));
+$('reminder-close').addEventListener('click', () => {
+  const tomorrow = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
+  db.setSetting('reminderHiddenUntil', tomorrow).then(render).catch(onFailure);
 });
 
 $('toast-undo').addEventListener('click', async () => {

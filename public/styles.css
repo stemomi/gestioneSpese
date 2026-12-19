@@ -55,12 +55,13 @@ button { cursor: pointer; padding: 0 14px; }
 }
 
 .month {
+  gap: 8px;
   display: flex;
   align-items: center;
   justify-content: space-between;
   padding-top: max(10px, env(safe-area-inset-top));
 }
-.month h1 { margin: 0; font-size: 1.2rem; text-transform: capitalize; }
+.month h1 { flex: 1; text-align: center; margin: 0; font-size: 1.2rem; text-transform: capitalize; }
 .icon { min-width: 44px; font-size: 1.5rem; }
 
 /* Lascia spazio alla barra fissa in basso. */
@@ -147,5 +148,20 @@ li:only-child .item { border-radius: 10px; }
 .sheet h2 { margin-top: 0; font-size: 1.15rem; overflow-wrap: anywhere; }
 .sheet dt { color: var(--muted); font-size: 0.85rem; }
 .sheet dd { margin: 0 0 10px; overflow-wrap: anywhere; }
+.reminder {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+  padding: 8px 8px 8px 12px;
+  border: 1px solid var(--accent);
+  border-radius: 12px;
+  background: var(--card);
+}
+.reminder span { flex: 1; }
+.sheet h3 { margin: 0; font-size: 1rem; }
+.stack { display: grid; gap: 8px; }
+.restore { margin-top: 12px; padding: 0 12px 12px; border: 1px solid var(--line); border-radius: 12px; }
+.muted { color: var(--muted); font-size: 0.85rem; }
 .actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; }
 .danger { color: var(--danger); border-color: var(--danger); }

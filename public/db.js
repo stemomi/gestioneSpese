@@ -68,3 +68,36 @@ export async function lastCreated() {
 
 export const getSetting = (key) => run('settings', 'readonly', (s) => s.get(key));
 export const setSetting = (key, value) => run('settings', 'readwrite', (s) => s.put(value, key));
+
+/** Tutte le impostazioni come oggetto. */
+export async function getAllSettings() {
+  const db = await open();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction('settings', 'readonly');
+    const keys = tx.objectStore('settings').getAllKeys();
+    const values = tx.objectStore('settings').getAll();
+    tx.oncomplete = () => resolve(Object.fromEntries(keys.result.map((key, i) => [key, values.result[i]])));
+    tx.onabort = () => reject(tx.error);
+  });
+}
+
+/**
+ * Scrive un ripristino in un'unica transazione: o riesce tutto, o i dati restano com'erano.
+ * Con replace si svuotano prima voci e impostazioni, su richiesta esplicita dell'utente.
+ */
+export async function restoreData(expenses, settings, { replace = false } = {}) {
+  const db = await open();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(['expenses', 'settings'], 'readwrite');
+    tx.oncomplete = () => resolve();
+    tx.onabort = () => reject(tx.error);
+    const expenseStore = tx.objectStore('expenses');
+    const settingStore = tx.objectStore('settings');
+    if (replace) {
+      expenseStore.clear();
+      settingStore.clear();
+    }
+    for (const expense of expenses) expenseStore.put(expense);
+    for (const [key, value] of Object.entries(settings)) settingStore.put(value, key);
+  });
+}

@@ -17,9 +17,16 @@
     <button type="button" id="prev-month" class="icon" aria-label="Mese precedente">‹</button>
     <h1 id="month-title"></h1>
     <button type="button" id="next-month" class="icon" aria-label="Mese successivo">›</button>
+    <button type="button" id="open-settings" class="icon" aria-label="Impostazioni">⚙</button>
   </header>
 
   <main>
+    <div id="reminder" class="reminder" hidden>
+      <span id="reminder-text"></span>
+      <button type="button" id="reminder-backup">Fai backup</button>
+      <button type="button" id="reminder-close" class="icon" aria-label="Nascondi per 24 ore">✕</button>
+    </div>
+
     <dl class="totals">
       <div><dt>Spese</dt><dd id="total-expense"></dd></div>
       <div><dt>Entrate</dt><dd id="total-income"></dd></div>
@@ -63,6 +70,30 @@
     </div>
   </dialog>
 
+  <dialog id="settings" class="sheet" aria-labelledby="settings-title">
+    <h2 id="settings-title">Impostazioni</h2>
+    <h3>Backup</h3>
+    <p>I dati sono solo su questo telefono. Salva il backup su Drive o via email.</p>
+    <p id="last-backup"></p>
+    <div class="stack">
+      <button type="button" id="backup-json">Fai backup (JSON)</button>
+      <button type="button" id="export-excel">Esporta Excel</button>
+      <button type="button" id="restore-pick">Ripristina da file</button>
+    </div>
+    <input type="file" id="restore-file" accept=".json,.txt,application/json,text/plain" hidden>
+    <div id="restore" class="restore" hidden>
+      <p>Nel file: <strong id="restore-summary"></strong></p>
+      <div class="stack">
+        <button type="button" id="restore-merge">Unisci</button>
+        <button type="button" id="restore-replace" class="danger">Sostituisci tutto</button>
+        <button type="button" id="restore-cancel">Annulla</button>
+      </div>
+    </div>
+    <p id="settings-status" role="status"></p>
+    <p id="storage-status" class="muted"></p>
+    <form method="dialog" class="actions"><button>Chiudi</button></form>
+  </dialog>
+
   <dialog id="help" class="sheet" aria-labelledby="help-title">
     <h2 id="help-title">Cosa puoi scrivere</h2>
     <dl>
@@ -76,6 +107,7 @@
       <dt>oggi · ieri</dt><dd>voci di quel giorno</dd>
       <dt>ristoranti · spese casa</dt><dd>voci di una categoria</dd>
       <dt>tutto</dt><dd>toglie i filtri</dd>
+      <dt>backup</dt><dd>salva o ripristina i dati</dd>
     </dl>
     <form method="dialog" class="actions"><button>Chiudi</button></form>
   </dialog>
