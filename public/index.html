@@ -7,8 +7,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
   <meta name="color-scheme" content="light dark">
   <title>Spiccioli</title>
-  <!-- Icona vuota: evita il 404 di favicon.ico finché non ci sono le icone vere. -->
-  <link rel="icon" href="data:,">
+  <meta name="theme-color" content="#f6f6f3" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#141512" media="(prefers-color-scheme: dark)">
+  <link rel="icon" href="./icons/favicon.svg" type="image/svg+xml">
+  <link rel="manifest" href="./manifest.webmanifest">
   <link rel="stylesheet" href="./styles.css">
   <script type="module" src="./app.js"></script>
 </head>
@@ -21,6 +23,11 @@
   </header>
 
   <main>
+    <div id="update" class="reminder" hidden>
+      <span>Nuova versione disponibile</span>
+      <button type="button" id="update-apply">Aggiorna</button>
+    </div>
+
     <div id="reminder" class="reminder" hidden>
       <span id="reminder-text"></span>
       <button type="button" id="reminder-backup">Fai backup</button>
@@ -91,6 +98,7 @@
     </div>
     <p id="settings-status" role="status"></p>
     <p id="storage-status" class="muted"></p>
+    <p id="app-version" class="muted"></p>
     <form method="dialog" class="actions"><button>Chiudi</button></form>
   </dialog>
 

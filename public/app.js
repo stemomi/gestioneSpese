@@ -373,6 +373,46 @@ document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible') render().catch(onFailure);
 });
 
+// --- Service worker: uso offline e aggiornamenti -----------------------------
+
+let updateRequested = false;
+
+async function registerServiceWorker() {
+  if (!('serviceWorker' in navigator)) return;
+
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    // Si ricarica solo se richiesto, e mai con del testo scritto a metà.
+    if (updateRequested && !input.value.trim()) location.reload();
+  });
+
+  const registration = await navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' });
+  const showUpdate = () => {
+    // Senza un controller è la prima installazione, non un aggiornamento.
+    if (registration.waiting && navigator.serviceWorker.controller) $('update').hidden = false;
+  };
+  showUpdate();
+  registration.addEventListener('updatefound', () => {
+    registration.installing?.addEventListener('statechange', showUpdate);
+  });
+
+  $('update-apply').addEventListener('click', () => {
+    if (input.value.trim()) {
+      toast('Prima invia o cancella il testo nella barra.');
+      return;
+    }
+    updateRequested = true;
+    if (registration.waiting) registration.waiting.postMessage('SKIP_WAITING');
+    else location.reload();
+  });
+
+  // L'app resta aperta a lungo: al ritorno si controlla se c'è una versione nuova.
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') registration.update().catch(() => {});
+  });
+}
+
+registerServiceWorker().catch((error) => console.warn('Service worker non registrato.', error));
+
 // Chiede a Chrome di non cancellare mai i dati.
 navigator.storage?.persist?.().catch(() => {});
 

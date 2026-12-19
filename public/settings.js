@@ -161,8 +161,19 @@ async function refresh() {
     : 'Non hai ancora fatto un backup.';
   const persisted = await navigator.storage?.persisted?.();
   $('storage-status').textContent = persisted
-    ? 'Memoria persistente: attiva. Il browser non cancella i dati per liberare spazio.'
-    : 'Memoria persistente: non attiva. Fai spesso il backup.';
+    ? 'Dati protetti dalla pulizia automatica: sì'
+    : 'Dati protetti dalla pulizia automatica: no. Fai spesso il backup.';
+  showVersion();
+}
+
+// La versione è quella del service worker che sta servendo l'app.
+function showVersion() {
+  $('app-version').textContent = 'Versione: —';
+  const worker = navigator.serviceWorker?.controller;
+  if (!worker) return;
+  const channel = new MessageChannel();
+  channel.port1.onmessage = ({ data }) => { $('app-version').textContent = `Versione: ${data}`; };
+  worker.postMessage('VERSION', [channel.port2]);
 }
 
 export async function openSettings() {
